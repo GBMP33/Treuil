@@ -130,7 +130,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v43</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v44</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -150,8 +150,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=43"></script>
-<script src="lib/planning.js?v=43"></script>
+<script src="data.js?v=44"></script>
+<script src="lib/planning.js?v=44"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -246,7 +246,13 @@ async function loadAll(){
 async function loadEnt(){const [p,a]=await Promise.all([sb.from('profiles').select('id,nom,role,lots,actif,last_login').order('nom'),sb.rpc('admin_activite')]);S.users=(p.data||[]).filter(u=>u.nom);S.act=a.data||[]}
 async function loadJournal(){const {data,error}=await sb.from('journal').select('*').order('at',{ascending:false}).limit(400);if(error){toast('Journal indisponible : '+errMsg(error));return}S.journal=data||[];render()}
 async function loadEntList(){const {data,error}=await sb.rpc('list_entreprises');S.ents=error?null:(data||[]);if(error)S.entErr=errMsg(error);render()}
-async function putCfg(c){const {error}=await sb.from('config').update({data:c}).eq('id',1);if(error){toast('Réglage non enregistré : '+errMsg(error));return}S.cfg=c;render()}
+// écriture sûre de la configuration : on relit la version en base et on ne remplace que les rubriques modifiées,
+// pour ne pas écraser ce qu'un autre appareil a enregistré entre-temps (tâches, planning, photos…)
+async function cfgWrite(c){const old=S.cfg||{};const keys=Object.keys(c).filter(k=>JSON.stringify(c[k])!==JSON.stringify(old[k]));
+ const {data:fr,error:e0}=await sb.from('config').select('data').eq('id',1).maybeSingle();if(e0)return {error:e0};
+ const fresh=(fr&&fr.data)||{};const m={...fresh};for(const k of keys)m[k]=c[k];
+ const {error}=await sb.from('config').update({data:m}).eq('id',1);if(error)return {error};S.cfg={...old,...m};applyTaskConfig();return {data:S.cfg}}
+async function putCfg(c){const {error}=await cfgWrite(c);if(error){toast('Réglage non enregistré : '+errMsg(error));return}render()}
 async function saveTask(id,t,st,v,c,ph,amOk){
  const {data,error}=await sb.from('releves').insert({zone_id:id,task_id:t.id,st,v:st==='v'?v:null,c:c||'',photos:ph||[],am_ok:!!amOk}).select().single();
  if(error){toast(/row-level security/.test(error.message)?'Enregistrement refusé : ce lot ne vous est pas attribué.':'Enregistrement impossible : '+errMsg(error));return false}
@@ -454,7 +460,7 @@ function vPlanOff(){const c=planCfg();const adm=prof.role==='admin';
 
  return offUI}
 function vPlanImp(){const c=planCfg();const adm=prof.role==='admin';return adm?`<details class="card" style="margin-top:14px"><summary><b>Fichier de planning</b></summary><p class="mute">Source : ${esc(c.model===PLAN0?'Le Treuil – Planning travaux 25 (version intégrée)':'import du '+fdl({d:(c.model.imported||'').slice(0,10)}))}. Importez une nouvelle version : l’ordre de passage et les jours non travaillés sont conservés.</p><label class="btn" style="display:inline-flex;align-items:center;gap:6px;width:max-content">Importer le planning (Excel)<input type="file" id="plI" accept=".xlsx,.xls" style="display:none"></label><div id="plMsg" class="note"></div></details>`:''}
-async function savePlan(patch){const c=planCfg();const plan={...((S.cfg&&S.cfg.plan)||{}),...patch};const nc={...S.cfg,plan};const {error}=await sb.from('config').update({data:nc}).eq('id',1);if(error){toast('Non enregistré : '+errMsg(error));return false}S.cfg=nc;S.pc=null;render();return true}
+async function savePlan(patch){const c=planCfg();const plan={...((S.cfg&&S.cfg.plan)||{}),...patch};const nc={...S.cfg,plan};const {error}=await cfgWrite(nc);if(error){toast('Non enregistré : '+errMsg(error));return false}S.pc=null;render();return true}
 function vSynth(){
  const sub=`<div class="bar seg" role="group" aria-label="Type de synthèse"><button class="chip" data-sy="glob" aria-pressed="${S.sy!=='log'}">Synthèse globale</button><button class="chip" data-sy="log" aria-pressed="${S.sy==='log'}">Intérieur des logements</button></div>`;
  return sub+(S.sy==='log'?vSynthLog():vSynthGlob());
@@ -613,10 +619,13 @@ const AMOPT=[['S','sols','Sol'],['V','murs','Paroi verticale'],['P','plafond','P
 const totW=ts=>ts.filter(t=>!t.sdb).reduce((a,t)=>a+(+t.w||0),0),totS=ts=>ts.filter(t=>t.sdb).reduce((a,t)=>a+(+t.w||0),0);
 const fmtN=n=>String(Math.round(n*100)/100).replace('.',',');
 function vTaskList(){return `<div class="card" style="grid-column:1/-1"><h2>Interventions et tâches des logements</h2>${INTER.map(g=>`<h3 style="margin-top:12px">${esc(g.n)}</h3><table class="stack"><thead><tr><th>Lot</th><th>Tâche</th><th class="n">Poids</th></tr></thead><tbody>${g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean).map(t=>`<tr><td>${esc(t.lot)}</td><td>${esc(t.label)}${t.sdb?' (salle de bain)':''}</td><td class="n">${fmtN(t.w)}</td></tr>`).join('')}</tbody></table>`).join('')}<p class="note">Total d’un logement : ${fmtN(totW(TPL.LOG))} points, plus ${fmtN(totS(TPL.LOG))} points pour la réfection de salle de bain.</p></div>`}
+function teDirty(){const E=S.te;return !!E&&JSON.stringify(E.inter.map(g=>({n:g.n,t:g.ts})))!==JSON.stringify(INTER.map(g=>({n:g.n,t:g.t.map(id=>TPL.LOG.find(t=>t.id===id))})))}
+window.addEventListener('beforeunload',e=>{if(teDirty()){e.preventDefault();e.returnValue=''}});
 function vTaskEd(){
  if(!S.te)S.te={inter:INTER.map(g=>({n:g.n,ts:g.t.map(id=>({...TPL.LOG.find(t=>t.id===id)}))}))};const E=S.te;const all=E.inter.flatMap(g=>g.ts);
  const used=t=>Object.values(S.docs).filter(d=>d.t&&d.t[t.id]).length;
- return `<div class="card" style="grid-column:1/-1"><h2>Interventions et tâches des logements</h2><p class="mute">Modifiez les noms, ajoutez ou supprimez des tâches, changez le lot, le type de relevé, le poids et l’amiante concerné. « SdB » : la tâche ne compte que pour les logements avec réfection de salle de bain. Rien n’est modifié tant que vous n’avez pas cliqué sur « Enregistrer ».</p>
+ const dirty=teDirty();
+ return `<div class="card" style="grid-column:1/-1"><h2>Interventions et tâches des logements</h2>${dirty?'<div class="amw" style="position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Modifications non enregistrées</b><span>elles seront perdues si vous quittez ou rechargez la page.</span><button class="btn pri" data-tesave="1">Enregistrer maintenant</button></div>':''}<p class="mute">Modifiez les noms, ajoutez ou supprimez des tâches, changez le lot, le type de relevé, le poids et l’amiante concerné. « SdB » : la tâche ne compte que pour les logements avec réfection de salle de bain. Rien n’est modifié tant que vous n’avez pas cliqué sur « Enregistrer ».</p>
  ${E.inter.map((g,i)=>`<div class="tei"><div class="btns" style="align-items:center"><input type="text" data-tn="${i}" value="${esc(g.n)}" aria-label="Nom de l’intervention" style="flex:1;min-width:200px;font-weight:700"><button class="btn" data-tmv="${i}|-1" aria-label="Monter">↑</button><button class="btn" data-tmv="${i}|1" aria-label="Descendre">↓</button><button class="btn" data-tdi="${i}" ${g.ts.length?'disabled title="Videz d’abord l’intervention"':''}>Supprimer</button></div>
   <div class="scroll"><table class="te"><thead><tr><th>Tâche</th><th>Lot</th><th>Relevé</th><th>Poids</th><th>Amiante</th><th>SdB</th><th></th></tr></thead><tbody>${g.ts.map((t,j)=>`<tr><td><input type="text" data-tf="${i}|${j}|label" value="${esc(t.label)}" aria-label="Nom de la tâche"></td><td><select class="f" data-tf="${i}|${j}|lot">${LOTK.map(l=>`<option ${l===t.lot?'selected':''}>${l}</option>`).join('')}</select></td><td><select class="f" data-tf="${i}|${j}|mode"><option value="pct" ${t.mode==='pct'?'selected':''}>%</option><option value="bin" ${t.mode==='bin'?'selected':''}>Fait / pas fait</option><option value="count" ${t.mode==='count'?'selected':''}>Nb menuiseries</option></select></td><td><input type="number" min="0" step="0.25" data-tf="${i}|${j}|w" value="${esc(t.w)}" style="width:80px"></td><td style="white-space:nowrap">${AMOPT.map(([k,c,l])=>`<label title="${l}" style="margin-right:6px"><input type="checkbox" data-tam="${i}|${j}|${c}" ${(t.am||[]).includes(c)||(c==='murs'&&(t.am||[]).includes('faience'))?'checked':''}> ${amBadge(k)}</label>`).join('')}</td><td><input type="checkbox" data-tf="${i}|${j}|sdb" ${t.sdb?'checked':''} aria-label="Salle de bain seulement"></td><td style="white-space:nowrap"><button class="btn" data-tmt="${i}|${j}|-1" aria-label="Monter">↑</button><button class="btn" data-tmt="${i}|${j}|1" aria-label="Descendre">↓</button><button class="btn" data-tdt="${i}|${j}" title="${used(t)?used(t)+' logement(s) ont déjà un relevé : ils seront conservés mais masqués':''}">✕</button></td></tr>`).join('')}</tbody></table></div>
   <button class="btn" data-tat="${i}" style="margin-top:6px">+ Ajouter une tâche</button></div>`).join('')}
@@ -850,13 +859,14 @@ document.addEventListener('click',async e=>{
  if(b.id==='taI'){S.te.inter.push({n:'Nouvelle intervention',ts:[]});render();return}
  if(b.id==='teCancel'){S.te=null;render();return}
  if(b.id==='teReset'){S.te={inter:INTER0.map(g=>({n:g.n,ts:g.t.map(id=>({...LOG0.find(t=>t.id===id)}))}))};render();toast('Liste d’origine chargée : cliquez sur Enregistrer pour l’appliquer.');return}
+ if(b.dataset.tesave){$('#teSave').click();return}
  if(b.id==='teSave'){const E=S.te,msg=$('#teMsg');const ts=E.inter.flatMap(g=>g.ts);const ids=new Set();
   for(const g of E.inter)if(!g.n.trim()){msg.textContent='Chaque intervention doit avoir un nom.';return}
   for(const t of ts){if(!t.label.trim()){msg.textContent='Chaque tâche doit avoir un nom.';return}if(ids.has(t.id))t.id='U'+Math.random().toString(36).slice(2,7).toUpperCase();ids.add(t.id)}
   if(!ts.some(t=>t.mode==='count'))msg.textContent='';
   b.disabled=true;const {error:e1}=await sb.from('task_lots').upsert(ts.map(t=>({task_id:t.id,lot:t.lot})));if(e1){b.disabled=false;msg.textContent='Échec : '+errMsg(e1)+' (relancez la dernière version du script SQL).';return}
   const c={...S.cfg,logTasks:ts.map(t=>({id:t.id,lot:t.lot,label:t.label.trim(),mode:t.mode,w:+t.w||0,am:t.am||[],sdb:!!t.sdb,cond:t.cond||''})),logTasksV:2,inter:E.inter.map(g=>({n:g.n.trim(),t:g.ts.map(t=>t.id)}))};
-  const {error}=await sb.from('config').update({data:c}).eq('id',1);b.disabled=false;if(error){msg.textContent='Échec : '+errMsg(error);return}S.cfg=c;S.te=null;applyTaskConfig();render();toast('Interventions et tâches enregistrées.');return}
+  const {error}=await cfgWrite(c);b.disabled=false;if(error){msg.textContent='Échec : '+errMsg(error);return}S.te=null;applyTaskConfig();render();toast('Interventions et tâches enregistrées.');return}
  if(b.dataset.upw){const id=b.dataset.upw;$('#pw-'+CSS.escape(id)).innerHTML=`<div class="btns" style="margin-top:6px"><input type="text" id="npw" inputmode="numeric" maxlength="4" placeholder="Nouveau code" style="max-width:150px"><button class="btn" data-gen2="1">Générer</button><button class="btn pri" data-upws="${esc(id)}">Valider</button></div>`;return}
  if(b.dataset.gen2){$('#npw').value=rnd4();return}
  if(b.dataset.upws){const pin=$('#npw').value.trim();if(!/^\d{4}$/.test(pin)){toast('Le code doit comporter 4 chiffres.');return}const {error}=await sb.rpc('admin_set_pin',{p_id:b.dataset.upws,p_pin:pin});if(error){toast(errMsg(error));return}$('#pw-'+CSS.escape(b.dataset.upws)).innerHTML=`<div class="amw" style="margin-top:6px">Nouveau code : <b>${esc(pin)}</b>. Notez-le et transmettez-le à l’entreprise.</div>`;return}
