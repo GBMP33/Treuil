@@ -130,7 +130,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v42</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v43</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -150,8 +150,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=42"></script>
-<script src="lib/planning.js?v=42"></script>
+<script src="data.js?v=43"></script>
+<script src="lib/planning.js?v=43"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -637,6 +637,12 @@ function askSolAm(id,on){const a=attrs(id);if(!!a.solAm===on)return;const rel=!!
  S.ask={title:on?'Ajouter le sol souple ?':'Retirer le sol souple ?',ok:on?'Oui, ajouter':'Oui, retirer',html:`<p><b>${esc(id)}</b> · Sol souple sur sol amianté (lot 10)</p><p>${on?'La tâche est ajoutée au logement (intervention 5) et compte dans son avancement.':'La tâche est retirée du logement et ne compte plus dans son avancement.'}</p>${!amSol(id)&&on?'<div class="amw">Aucun matériau amianté au sol n’est repéré dans les rapports pour ce logement.</div>':''}${!on&&rel?'<div class="amw">La tâche a déjà été relevée : le relevé reste dans l’historique mais ne compte plus.</div>':''}`,
   fn:async()=>{const h=(a.solAmH||[]).slice(-19);h.push({on,by:prof.label,at:new Date().toISOString()});await saveAttrs(id,{solAm:on,solAmH:h});S.pc=null;render();toast(id+' : sol souple '+(on?'ajouté':'retiré'))}};render()}
 function askHtml(){const a=S.ask;if(!a)return '';return `<div class="lb" id="askBg" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="card rvcard" style="max-width:460px;width:100%"><h2 id="askT">${esc(a.title)}</h2>${a.html}<div class="btns"><button class="btn pri" id="askOk">${esc(a.ok)}</button><button class="btn" id="askNo">Non, revenir</button></div></div></div>`}
+const SOL0='D04/21/22/30\nA08/10/14/19/22/28/32/33/35/37/41\nB08/29\nC06/07/15/18/22/24/35/40/43/42/41';
+// « D04/21/22/30 » ou « D04, D21 » : une lettre de tour puis des numéros
+const parseLogs=txt=>{const out=[];let cur='';for(const m of String(txt).toUpperCase().matchAll(/[ABCD]|\d{1,2}/g)){if(/[ABCD]/.test(m[0]))cur=m[0];else if(cur)out.push(cur+m[0].padStart(2,'0'))}return [...new Set(out)]};
+function vSolList(){const n=Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).length;const v=S.solTxt!=null?S.solTxt:(n?Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id).sort().join(', '):SOL0);
+ return `<h3 style="margin-top:14px">Logements avec sol souple sur sol amianté</h3><p class="mute">${n} logement(s) actuellement. Collez la liste complète, par tour (ex. « D04/21/22/30 » ou « D04, D21 ») : elle remplace la précédente, après confirmation.</p>
+ <textarea id="solList" class="f" rows="4" style="width:100%">${esc(v)}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" id="solGo">Appliquer la liste</button></div><div class="note" id="solMsg"></div>`}
 function vSdbTab(){const t=S.sdbT||'D',f=S.sdbF||'';const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort().filter(id=>!f||(f==='solam'?!!attrs(id).solAm:f==='amsol'?amSol(id):sdbEtat(attrs(id))===f));
  const cnt=k=>Object.values(Z).filter(z=>z.kind==='LOG'&&sdbEtat(attrs(z.id))===k).length;
  return `<h3 style="margin-top:14px">État des salles de bain et sols souples</h3><p class="mute">${Object.keys(SDBE).map(k=>`${SDBE[k]} : <b>${cnt(k)}</b>`).join(' · ')} · Sol souple sur sol amianté : <b>${Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).length}</b>. Chaque changement demande une confirmation.</p>
@@ -646,7 +652,7 @@ function vReg(){
  const adm=prof.role==='admin';
  return `<div class="regs"><div class="card"><h2>Réglages</h2><label class="chk"><input type="checkbox" id="amChk" ${S.cfg.amCheck?'checked':''} ${adm?'':'disabled'}> Exiger la case « mode opératoire amiante appliqué » avant de saisir une tâche en zone amiantée</label>
  ${adm?`<h3 style="margin-top:14px">Importer l’enquête état des lieux (Excel)</h3><p class="mute">Lit seulement les colonnes « n° logement », « configuration SDB », « équipements sdb » et « Date de réponse ». « Déjà rénovée Claircienne » : rien à faire. « D’origine » ou « modifiée par locataire » : réfection à faire. Les noms des locataires ne sont ni lus ni enregistrés. Seuls les logements présents dans le fichier et encore sans information de salle de bain sont complétés : les informations existantes ne sont pas modifiées.</p><label class="btn" style="display:inline-flex;align-items:center;gap:6px;width:max-content">Choisir le fichier Excel<input type="file" id="xlI" accept=".xlsx,.xls" style="display:none"></label><div id="xlOut"></div>
- <h3 style="margin-top:14px">Logements avec réfection de salle de bain</h3><p class="mute">${Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).length} logement(s) dans la liste. Collez la liste complète (ex. A01, A05, B12…) : elle remplace la précédente.</p><textarea id="sdbList">${Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id).join(', ')}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" id="sdbGo">Appliquer la liste</button></div><div class="note" id="sdbMsg"></div>${vSdbTab()}`:''}
+ <h3 style="margin-top:14px">Logements avec réfection de salle de bain</h3><p class="mute">${Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).length} logement(s) dans la liste. Collez la liste complète (ex. A01, A05, B12…) : elle remplace la précédente.</p><textarea id="sdbList">${Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id).join(', ')}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" id="sdbGo">Appliquer la liste</button></div><div class="note" id="sdbMsg"></div>${vSolList()}${vSdbTab()}`:''}
  <p class="note">Données : Supabase${S.loaded?' · actualisées à '+S.loaded.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}.</p></div>
  ${adm?vTaskEd():vTaskList()}${adm?vUsers():''}</div>`;
 }
@@ -793,6 +799,13 @@ document.addEventListener('click',async e=>{
  if(b.dataset.us){const id=b.dataset.us;const nom=document.querySelector(`[data-un="${id}"]`).value.trim(),role=document.querySelector(`[data-ur="${id}"]`).value,lots=parseLots(document.querySelector(`[data-ul="${id}"]`).value),actif=document.querySelector(`[data-ua="${id}"]`).checked;const {error}=await sb.rpc('admin_update_entreprise',{p_id:id,p_nom:nom,p_role:role,p_lots:lots,p_actif:actif,p_taches:parseTaches(document.querySelector(`[data-ut="${id}"]`).value)});toast(error?errMsg(error):'Entreprise mise à jour.');await loadEnt();render();return}
  if(b.id==='xlGo'){const src='Enquête EDL'+(S.xl.some(r=>r.d)?' ('+new Date(Math.max(...S.xl.filter(r=>r.d).map(r=>+r.d))).toLocaleDateString('fr-FR')+')':'');const rows=S.xl.filter(r=>r.st&&r.st!=='autre'&&!hasSdbInfo(r.id)).map(r=>({zone_id:r.id,data:{...((S.docs[r.id]&&S.docs[r.id].attrs)||{}),sdb:r.st!=='renovee',sdbConf:r.st,sdbEq:r.eq.slice(0,80),sdbSrc:src},updated_by:S.session.user.id,updated_at:new Date().toISOString()}));
   b.disabled=true;const {error}=await sb.from('zone_attrs').upsert(rows);b.disabled=false;if(error){toast('Échec : '+errMsg(error));return}for(const r of rows)(S.docs[r.zone_id]||(S.docs[r.zone_id]={t:{},h:[]})).attrs=r.data;$('#xlOut').innerHTML=`<div class="note">${rows.length} logement(s) complété(s), dont ${rows.filter(r=>r.data.sdb).length} réfection(s) à faire. Les logements déjà renseignés n’ont pas été modifiés.</div>`;toast('Enquête importée.');render();return}
+ if(b.id==='solGo'){const txt=$('#solList').value;S.solTxt=txt;const ids=parseLogs(txt);const bad=ids.filter(x=>!Z[x]);if(bad.length){$('#solMsg').textContent='Numéros inconnus : '+bad.join(', ');return}
+  const want=new Set(ids),all=Object.values(Z).filter(z=>z.kind==='LOG').map(z=>z.id);const add=all.filter(id=>want.has(id)&&!attrs(id).solAm),del=all.filter(id=>!want.has(id)&&attrs(id).solAm);
+  if(!add.length&&!del.length){$('#solMsg').textContent='Aucun changement : la liste est déjà appliquée ('+ids.length+' logements).';return}
+  const noAm=add.filter(id=>!amSol(id)),rel=del.filter(id=>(doc(id).t||{}).SA1);
+  S.ask={title:'Appliquer la liste sol souple ?',ok:'Oui, appliquer',html:`<p>${ids.length} logement(s) dans la liste.</p>${add.length?`<p><b>Ajoutés (${add.length})</b> : ${esc(add.join(', '))}</p>`:''}${del.length?`<p><b>Retirés (${del.length})</b> : ${esc(del.join(', '))}</p>`:''}${noAm.length?`<div class="amw">Sans amiante au sol repéré dans les rapports : ${esc(noAm.join(', '))}. Vérifiez ces numéros.</div>`:''}${rel.length?`<div class="amw">Déjà relevés, le relevé ne comptera plus : ${esc(rel.join(', '))}</div>`:''}`,
+   fn:async()=>{const at=new Date().toISOString();const rows=[...add.map(id=>[id,true]),...del.map(id=>[id,false])].map(([id,on])=>{const a=(S.docs[id]&&S.docs[id].attrs)||{};return {zone_id:id,data:{...a,solAm:on,solAmH:[...(a.solAmH||[]).slice(-19),{on,by:prof.label,at}]},updated_by:S.session.user.id,updated_at:at}});
+    const {error}=await sb.from('zone_attrs').upsert(rows);if(error){toast('Échec : '+errMsg(error));render();return}for(const r of rows)(S.docs[r.zone_id]||(S.docs[r.zone_id]={t:{},h:[]})).attrs=r.data;S.solTxt=null;S.pc=null;render();toast(`Sol souple : ${add.length} ajouté(s), ${del.length} retiré(s).`)}};render();return}
  if(b.id==='sdbGo'){const ids=[...new Set(($('#sdbList').value.toUpperCase().match(/[ABCD]\d{2}/g)||[]))];const bad=ids.filter(x=>!Z[x]);if(bad.length){$('#sdbMsg').textContent='Numéros inconnus : '+bad.join(', ');return}
   const want=new Set(ids),rows=[];for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const cur=!!attrs(z.id).sdb,w=want.has(z.id);if(cur!==w){const data={...((S.docs[z.id]&&S.docs[z.id].attrs)||{}),sdb:w};rows.push({zone_id:z.id,data,updated_by:S.session.user.id,updated_at:new Date().toISOString()})}}
   if(!rows.length){$('#sdbMsg').textContent='Aucun changement.';return}b.disabled=true;const {error}=await sb.from('zone_attrs').upsert(rows);b.disabled=false;if(error){$('#sdbMsg').textContent='Échec : '+errMsg(error);return}
