@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v52</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v53</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=52"></script>
-<script src="lib/planning.js?v=52"></script>
+<script src="data.js?v=53"></script>
+<script src="lib/planning.js?v=53"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -162,7 +162,7 @@ const AMC={sols:'Sols (dalles, lino, colles, ragréage)',murs:'Enduits plâtre m
 const T=(id,lot,label,mode,w,am=[],so=false)=>({id,lot,label,mode,w,am,so});
 const TPL={
  LOG:[T('L1','06','Menuiseries extérieures (dépose + pose)','count',5,['murs']),T('L2','01','Carottage façade cuisine','bin',1,['murs']),T('L3','13A','Chaudière → module thermique (MTA)','pct',5,['murs','plafond']),T('L4','13A','Ventilation (bouches, gaines, obturation)','pct',2,['murs','plafond','faience']),T('L5','13B','Robinetterie','pct',1),T('L7','12','Mise en conformité électrique','pct',3,['murs','plafond','faience']),T('L8','12','Attestation Consuel','bin',1),T('L9','08','Coffrages réseau chauffage cuisine','pct',1,['murs','plafond']),T('L10','08','Détalonnage des portes','bin',.5),T('L11','08','Porte palière (remplacement / ferme-porte)','bin',1),
-  T('SA1','10','Sol souple sur sol amianté (recouvrement)','pct',1,['sols'],true),T('SB0','12','SdB · électricité (la veille)','bin',.5,['murs','plafond'],true),T('SB8','09','SdB · placo','pct',.5,['murs','plafond'],true),T('SB1','10','SdB · faïence','pct',.5,['faience','murs'],true),T('SB9','10','SdB · sol souple + seuil','pct',.5,['sols'],true),T('SB2','11','SdB · peinture murs','pct',.5,['murs'],true),T('SB3','10','SdB · plinthes','bin',.25,['sols'],true),T('SB4','13B','SdB · bac de douche','bin',.75,['sols','faience'],true),T('SB5','13B','SdB · paroi de douche','bin',.5,['faience'],true),T('SB6','13B','SdB · lavabo et mitigeur lavabo','bin',.25,['faience'],true),T('SB7','13B','SdB · mitigeur douche','bin',.25,['faience'],true)],
+  T('SA1','10','Sol souple sur sol amianté (recouvrement)','pct',1,['sols'],true),T('SB8','09','SdB · placo','pct',.5,['murs','plafond'],true),T('SB1','10','SdB · faïence','pct',.5,['faience','murs'],true),T('SB9','10','SdB · sol souple + seuil','pct',.5,['sols'],true),T('SB2','11','SdB · peinture murs','pct',.5,['murs'],true),T('SB3','10','SdB · plinthes','bin',.25,['sols'],true),T('SB4','13B','SdB · bac de douche','bin',.75,['sols','faience'],true),T('SB5','13B','SdB · paroi de douche','bin',.5,['faience'],true),T('SB6','13B','SdB · lavabo et mitigeur lavabo','bin',.25,['faience'],true),T('SB7','13B','SdB · mitigeur douche','bin',.25,['faience'],true)],
  PAL:[T('P1','09','Faux plafond acoustique palier','pct',1),T('P2','11','Peinture palier','pct',1),T('P3','12','Éclairage palier','pct',1)],
  HALL:[T('H1','06','Ensemble porte vitrée du hall','pct',2),T('H2','10','Revêtement de sol du hall','pct',1,['faience']),T('H3','11','Peinture du hall','pct',1,['faience']),T('H4','12','Éclairage, interphonie, contrôle d’accès','pct',2,['faience']),T('H5','08','Tableaux d’affichage','bin',.5)],
  ESC:[T('E1','10','Contremarches et nez de marche contrastés','pct',1),T('E2','11','Peinture cage d’escalier','pct',1),T('E3','12','Éclairage cage d’escalier','pct',1)],
@@ -326,7 +326,7 @@ function withP5(m){const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks
  const tpl=(m.tpl||[]).some(x=>x.phase==='P5')?m.tpl:[...(m.tpl||[]),{phase:'P5',label:'Sol souple sur sol amianté (recouvrement)',ent:'AFS',dur:1,par:1,lien:'',dec:0}];
  return {...m,tasks,tpl}}
 const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||PLAN0),off:p.off||[],order:p.order||{}}};
-function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P2'?ids.filter(id=>attrs(id).sdb):ph==='P5'?ids.filter(solOnly):ids}
+function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P1'?ids.filter(id=>!attrs(id).sdb):ph==='P2'?ids.filter(id=>attrs(id).sdb):ph==='P5'?ids.filter(solOnly):ids}
 function planIds(ph,t){const el=planEligible(ph,t),set=new Set(el),o=(planCfg().order[ph+'|'+t]||[]).filter(id=>set.has(id));return o.concat(el.filter(id=>!o.includes(id)))}
 function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const r=rdvOf(z.id,ph);if(r.st==='confirme'&&r.d)o[z.id]={d:r.d,pm:r.cr==='a'}}return o}
 function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id)]);if(S.pc&&S.pc.key===key)return S.pc;
@@ -334,7 +334,7 @@ function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=
  if(comp)for(const ph of PH)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,comp,ph,t,planIds(ph,t),pins[ph],ph==='P2'?(id=>attrs(id).solAm?{AFS:SOLAFS}:null):null);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
  // intervention 2 : l'électricien (ENELAT) passe la veille du démarrage de chaque salle de bain ; les dates SdB ne bougent pas
  if(comp){const CE=comp.calFor('ENELAT');for(const t of Object.keys(TOW)){const r=L['P2|'+t];if(!r)continue;for(const x of r.list){const n0=TP.isoToNum(x.s.d);const k=CE.idx(n0)-1;const d=TP.numToIso(CE.day(k));const e0={d,pm:true},s0={d,pm:false};
-  if(!x.steps.some(q=>q.ent==='ENELAT'))x.steps.unshift({label:'Électricité SdB (la veille)',ent:'ENELAT',s:s0,e:e0});x.s=s0}}}
+  if(!x.steps.some(q=>q.ent==='ENELAT'))x.steps.unshift({label:'Électricité · mise en conformité (la veille de la SdB)',ent:'ENELAT',s:s0,e:e0});x.s=s0}}}
  // intervention 5 (sol souple amianté sans réfection de SdB) : suit l'escalier des salles de bain
  if(comp)for(const t of Object.keys(TOW)){const r=L['P5|'+t];const ref=L['P2|'+t];if(!r||!ref||!ref.list.length)continue;const C=comp.calFor('AFS');
   const num=id=>+id.slice(1);const sd=ref.list.slice().sort((a,b)=>num(a.id)-num(b.id));
@@ -344,7 +344,7 @@ function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=
   r.last=r.list.reduce((m,x)=>!m||x.e.d+(x.e.pm?1:0)>m.d+(m.pm?1:0)?x.e:m,null)}
  S.pc={key,comp,L,byLog,err,model:c.model};return S.pc}
 function interOf(ph){const g=INTER[PH.indexOf(ph)];return g?g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean):[]}
-function planState(id,ph,x){const ts=interOf(ph).filter(t=>condOk(id,t));const r=aggT(id,ts);const T=todayIso();
+function planState(id,ph,x){const ts=(ph==='P2'&&attrs(id).sdb?interOf('P1').concat(interOf('P2')):interOf(ph)).filter(t=>condOk(id,t));const r=aggT(id,ts);const T=todayIso();
  if(r.n&&r.p>=1)return{c:'#2e9e5b',l:'Terminé',r};if(x&&T>x.e.d)return r.nr===r.n?{c:'#7a0010',l:'Échéance dépassée · non relevé',r}:{c:'#d6331f',l:'En retard · '+pct(r.p),r};
  if(x&&T>=x.s.d)return{c:'#2b6cff',l:'En cours · '+(r.nr===r.n?'non relevé':pct(r.p)),r};return{c:'#8a8f98',l:'À venir',r}}
 function vPlanningOld(){
@@ -695,10 +695,11 @@ function vReg(){
 /* ---------- Fiche ---------- */
 function openZone(id){S.sel=id;S.open=id;S.edit=null;S.draft=null;S.igOpen=new Set();$('#sheet').classList.add('open');render();const h=(doc(id).h||[]).map(x=>x.by);names(h)}
 function closeSheet(){S.open=null;S.sel=null;$('#sheet').classList.remove('open');render()}
-let INTER=[{n:'Intervention 1 · Remise en conformité électrique',t:['L7','L8']},{n:'Intervention 2 · Réfection de la salle de bain',t:['SB0','SB8','SB1','SB9','SB3','SB2','SB4','SB5','SB6','SB7']},{n:'Intervention 3 · Porte palière et menuiseries extérieures',t:['L11','L1']},{n:'Intervention 4 · Pose du MTA (chauffage, ventilation, robinetterie)',t:['L2','L3','L4','L9','L10','L5']},{n:'Intervention 5 · Sol souple sur sol amianté',t:['SA1']}];
+let INTER=[{n:'Intervention 1 · Remise en conformité électrique',t:['L7','L8']},{n:'Intervention 2 · Réfection de la salle de bain',t:['SB8','SB1','SB9','SB3','SB2','SB4','SB5','SB6','SB7']},{n:'Intervention 3 · Porte palière et menuiseries extérieures',t:['L11','L1']},{n:'Intervention 4 · Pose du MTA (chauffage, ventilation, robinetterie)',t:['L2','L3','L4','L9','L10','L5']},{n:'Intervention 5 · Sol souple sur sol amianté',t:['SA1']}];
 const INTER0=JSON.parse(JSON.stringify(INTER)),LOG0=JSON.parse(JSON.stringify(TPL.LOG));
-const NEWT=['SA1','SB0'];
+const NEWT=['SA1'];
 function applyTaskConfig(){const c=S.cfg||{};let ts=Array.isArray(c.logTasks)&&c.logTasks.length?c.logTasks:LOG0;let it=Array.isArray(c.inter)&&c.inter.length?c.inter:INTER0;
+ ts=ts.filter(t=>t.id!=='SB0');it=it.map(g=>({...g,t:(g.t||[]).filter(k=>k!=='SB0')}));// SB0 retirée : l'intervention 1 est faite la veille de la SdB
  // nouvelles tâches livrées avec l'outil : ajoutées aux configurations existantes, sauf si l'administrateur les a supprimées
  for(const nid of NEWT){if(ts.some(t=>t.id===nid)||(c.delT||[]).includes(nid))continue;ts=ts.concat(LOG0.filter(t=>t.id===nid));if(!it.some(g=>(g.t||[]).includes(nid))){const g0=INTER0.findIndex(g=>g.t.includes(nid));const name=INTER0[g0].n;const gi=it.findIndex(g=>String(g.n).split(' · ')[0]===name.split(' · ')[0]);if(gi>=0){const tt=[...it[gi].t];const at=INTER0[g0].t.indexOf(nid);tt.splice(Math.min(at,tt.length),0,nid);it=it.map((g,i)=>i===gi?{...g,t:tt}:g)}else it=it.concat([{n:name,t:[nid]}])}}
  TPL.LOG=ts.map(t=>({id:String(t.id),lot:String(t.lot),label:String(t.label),mode:['pct','bin','count'].includes(t.mode)?t.mode:'pct',w:Math.max(0,+t.w||0),am:Array.isArray(t.am)?t.am.map(String):[],so:!!(t.sdb||t.cond),sdb:!!t.sdb,cond:t.cond?String(t.cond):(t.id==='SA1'?'solAm':'')}));
@@ -710,6 +711,7 @@ function entOfTask(t){const byT=(S.ent||[]).filter(e=>(e.taches||[]).includes(t.
 function aggT(id,ts){let W=0,P=0,n=0,nr=0;for(const t of ts){const r=taskPct(id,t);if(!r)continue;W+=t.w;P+=t.w*r.p;n++;if(r.nr)nr++}return{p:W?P/W:0,n,nr}}
 function groupedTasks(id,z,a){const all=TPL[z.kind].filter(t=>!(condOf(t)&&!condOk(id,t)&&!(doc(id).t||{})[t.id]));const out=[];
  const groups=z.kind==='LOG'?INTER.map(g=>({n:g.n,ts:g.t.map(k=>all.find(t=>t.id===k)).filter(Boolean)})):[{n:null,ts:all}];
+ if(z.kind==='LOG'&&a.sdb&&groups.length>1){groups[1]={...groups[1],ts:groups[0].ts.concat(groups[1].ts)};groups[0]={...groups[0],ts:[]}}// SdB refaite : l'électricité (intervention 1) passe la veille, dans l'intervention 2
  const used=new Set(groups.flatMap(g=>g.ts.map(t=>t.id)));const rest=all.filter(t=>!used.has(t.id));if(rest.length)groups.push({n:'Autres tâches',ts:rest});
  for(const g of groups){if(!g.ts.length)continue;const gk=g.n||'';const byE=new Map();for(const t of g.ts){const e=entOfTask(t);if(!byE.has(e))byE.set(e,[]);byE.get(e).push(t)}
   const open=!g.n||S.igOpen.has(gk)||g.ts.some(t=>t.id===S.edit);
