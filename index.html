@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v50</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v51</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=50"></script>
-<script src="lib/planning.js?v=50"></script>
+<script src="data.js?v=51"></script>
+<script src="lib/planning.js?v=51"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -322,7 +322,7 @@ const SOLAFS=5;// AFS : jours dans la salle de bain quand le sol souple amianté
 const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
 // intervention 5 : sol souple sur sol amianté, 1 jour par logement sans réfection de SdB, AFS, après sa SdB de la tour
 function withP5(m){const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks.map(t=>t.phase==='P5'?{...t,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t.tour&&solOnly(z.id)).length}:t);
- if(!has){let n=Math.max(0,...m.tasks.map(t=>+t.n||0))+1;for(const tw of ['D','C','B','A']){const afs=m.tasks.find(t=>t.phase==='P2'&&t.ent==='AFS'&&t.tour===tw);if(!afs)continue;tasks.push({n:n++,label:'Sol souple amianté – Tour '+tw,ent:'AFS',tour:tw,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===tw&&solOnly(z.id)).length,jo:1,eq:1,imp:null,pred:afs.n,lien:'FD',dec:0,avct:0,phase:'P5',phaseName:'Phase 5 – Sol souple amianté'})}}
+ if(!has){let n=Math.max(0,...m.tasks.map(t=>+t.n||0))+1;for(const tw of ['D','C','B','A']){const afs=m.tasks.find(t=>t.phase==='P2'&&t.ent==='AFS'&&t.tour===tw);if(!afs)continue;tasks.push({n:n++,label:'Sol souple amianté – Tour '+tw,ent:'AFS',tour:tw,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===tw&&solOnly(z.id)).length,jo:1,eq:1,imp:null,pred:afs.n,lien:'DD',dec:0,avct:0,phase:'P5',phaseName:'Phase 5 – Sol souple amianté'})}}
  const tpl=(m.tpl||[]).some(x=>x.phase==='P5')?m.tpl:[...(m.tpl||[]),{phase:'P5',label:'Sol souple sur sol amianté (recouvrement)',ent:'AFS',dur:1,par:1,lien:'',dec:0}];
  return {...m,tasks,tpl}}
 const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||PLAN0),off:p.off||[],order:p.order||{}}};
@@ -332,6 +332,13 @@ function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='L
 function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id)]);if(S.pc&&S.pc.key===key)return S.pc;
  let comp=null,err=null;try{comp=TP.compute(c.model,c.off)}catch(e){err=e.message}const L={},byLog={};
  if(comp)for(const ph of PH)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,comp,ph,t,planIds(ph,t),pins[ph],ph==='P2'?(id=>attrs(id).solAm?{AFS:SOLAFS}:null):null);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
+ // intervention 5 (sol souple amianté sans réfection de SdB) : suit l'escalier des salles de bain
+ if(comp)for(const t of Object.keys(TOW)){const r=L['P5|'+t];const ref=L['P2|'+t];if(!r||!ref||!ref.list.length)continue;const C=comp.calFor('AFS');
+  const num=id=>+id.slice(1);const sd=ref.list.slice().sort((a,b)=>num(a.id)-num(b.id));
+  const hOf=x=>C.idx(TP.isoToNum(x.d))*2+(x.pm?1:0),half=h=>({d:TP.numToIso(C.day(Math.floor(h/2))),pm:h%2===1});
+  r.list=r.list.map(x=>{let h0;if(x.pin)h0=x.h0;else{const before=sd.filter(y=>num(y.id)<num(x.id)).pop()||sd[0];const st=before.steps.find(q=>q.ent==='AFS')||before.steps[0];h0=hOf(st.s)}
+   const s0=half(h0),e0=half(h0+1);const o={...x,h0,s:s0,e:e0,follow:true,steps:[{label:'Sol souple sur sol amianté',ent:'AFS',s:s0,e:e0}]};byLog[x.id].P5=o;return o});
+  r.last=r.list.reduce((m,x)=>!m||x.e.d+(x.e.pm?1:0)>m.d+(m.pm?1:0)?x.e:m,null)}
  S.pc={key,comp,L,byLog,err,model:c.model};return S.pc}
 function interOf(ph){const g=INTER[PH.indexOf(ph)];return g?g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean):[]}
 function planState(id,ph,x){const ts=interOf(ph).filter(t=>condOk(id,t));const r=aggT(id,ts);const T=todayIso();
