@@ -130,7 +130,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v45</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v46</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -150,8 +150,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=45"></script>
-<script src="lib/planning.js?v=45"></script>
+<script src="data.js?v=46"></script>
+<script src="lib/planning.js?v=46"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -307,19 +307,26 @@ function vPlan(){
 let LOGLOTS=[];
 function dot(r){if(!r||!r.n)return '<span class="dot so" title="Sans objet"></span>';if(r.nr===r.n)return '<span class="dot" style="background:#c9ccd1" title="Non relevé"></span>';return `<span class="dot" style="background:${col(r.p,0,0)}" title="${pct(r.p)}"></span>`}
 /* ---------- Planning ---------- */
-const TP=window.TreuilPlanning;const PH=['P1','P2','P3','P4'];
-const PHN={P1:'1 · Électricité',P2:'2 · Salle de bain',P3:'3 · Porte palière et menuiseries',P4:'4 · MTA'};
+const TP=window.TreuilPlanning;const PH=['P1','P2','P3','P4','P5'];
+const PHN={P1:'1 · Électricité',P2:'2 · Salle de bain',P3:'3 · Porte palière et menuiseries',P4:'4 · MTA',P5:'5 · Sol souple amianté'};
 const OFFT={pause:'Pause chantier',ferie:'Jour férié',conge:'Congés',intemperie:'Intempéries'};
 const todayIso=()=>{const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10)};
 const fd=x=>x?x.d.slice(8,10)+'/'+x.d.slice(5,7)+(x.pm?' ap.-m.':''):'—';
 const fdl=x=>x?x.d.slice(8,10)+'/'+x.d.slice(5,7)+'/'+x.d.slice(2,4)+(x.pm?' (ap.-midi)':''):'—';
-const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:p.model||PLAN0,off:p.off||[],order:p.order||{}}};
-function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P2'?ids.filter(id=>attrs(id).sdb):ids}
+const SOLAFS=5;// AFS : jours dans la salle de bain quand le sol souple amianté s'y ajoute
+const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
+// intervention 5 : sol souple sur sol amianté, 1 jour par logement sans réfection de SdB, AFS, après sa SdB de la tour
+function withP5(m){const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks.map(t=>t.phase==='P5'?{...t,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t.tour&&solOnly(z.id)).length}:t);
+ if(!has){let n=Math.max(0,...m.tasks.map(t=>+t.n||0))+1;for(const tw of ['D','C','B','A']){const afs=m.tasks.find(t=>t.phase==='P2'&&t.ent==='AFS'&&t.tour===tw);if(!afs)continue;tasks.push({n:n++,label:'Sol souple amianté – Tour '+tw,ent:'AFS',tour:tw,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===tw&&solOnly(z.id)).length,jo:1,eq:1,imp:null,pred:afs.n,lien:'FD',dec:0,avct:0,phase:'P5',phaseName:'Phase 5 – Sol souple amianté'})}}
+ const tpl=(m.tpl||[]).some(x=>x.phase==='P5')?m.tpl:[...(m.tpl||[]),{phase:'P5',label:'Sol souple sur sol amianté (recouvrement)',ent:'AFS',dur:1,par:1,lien:'',dec:0}];
+ return {...m,tasks,tpl}}
+const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||PLAN0),off:p.off||[],order:p.order||{}}};
+function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P2'?ids.filter(id=>attrs(id).sdb):ph==='P5'?ids.filter(solOnly):ids}
 function planIds(ph,t){const el=planEligible(ph,t),set=new Set(el),o=(planCfg().order[ph+'|'+t]||[]).filter(id=>set.has(id));return o.concat(el.filter(id=>!o.includes(id)))}
 function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const r=rdvOf(z.id,ph);if(r.st==='confirme'&&r.d)o[z.id]={d:r.d,pm:r.cr==='a'}}return o}
-function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id)]);if(S.pc&&S.pc.key===key)return S.pc;
+function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id)]);if(S.pc&&S.pc.key===key)return S.pc;
  let comp=null,err=null;try{comp=TP.compute(c.model,c.off)}catch(e){err=e.message}const L={},byLog={};
- if(comp)for(const ph of PH)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,comp,ph,t,planIds(ph,t),pins[ph]);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
+ if(comp)for(const ph of PH)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,comp,ph,t,planIds(ph,t),pins[ph],ph==='P2'?(id=>attrs(id).solAm?{AFS:SOLAFS}:null):null);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
  S.pc={key,comp,L,byLog,err,model:c.model};return S.pc}
 function interOf(ph){const g=INTER[PH.indexOf(ph)];return g?g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean):[]}
 function planState(id,ph,x){const ts=interOf(ph).filter(t=>condOk(id,t));const r=aggT(id,ts);const T=todayIso();
