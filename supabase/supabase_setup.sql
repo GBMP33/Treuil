@@ -98,7 +98,7 @@ insert into public.task_lots (task_id, lot) values
  ('T1','04'),('T2','13A'),
  ('F1','05'),('F2','06'),('F3','01'),('F4','13A'),('F5','05'),('F6','05'),
  ('X1','15'),('X2','16'),('X3','01'),
- ('SA1','10'),('SB1','10'),('SB2','11'),('SB3','10'),('SB4','13B'),('SB5','13B'),('SB6','13B'),('SB7','13B'),('SB8','09'),('SB9','10')
+ ('SA1','10'),('SIG1','SIG'),('SIG2','SIG'),('SIG3','SIG'),('SIG4','SIG'),('SIG5','SIG'),('SB1','10'),('SB2','11'),('SB3','10'),('SB4','13B'),('SB5','13B'),('SB6','13B'),('SB7','13B'),('SB8','09'),('SB9','10')
 on conflict (task_id) do update set lot = excluded.lot;
 
 -- ---------- Fonctions d'aide (droits) ----------
@@ -126,7 +126,12 @@ create or replace function public.releves_before_insert() returns trigger
 language plpgsql security definer set search_path = public as
 $$
 begin
-  new.lot := (select lot from public.task_lots where task_id = new.task_id);
+  -- signature du locataire (SIG1..SIG5) : le lot est celui de l'entreprise qui fait signer (contrôlé par la règle d'insertion)
+  if new.task_id like 'SIG_' then
+    if not exists (select 1 from public.task_lots where task_id = new.task_id) then raise exception 'Tâche inconnue %', new.task_id; end if;
+  else
+    new.lot := (select lot from public.task_lots where task_id = new.task_id);
+  end if;
   if new.lot is null then raise exception 'Tâche inconnue %', new.task_id; end if;
   new.by := auth.uid();
   new.by_nom := (select coalesce(nom, email) from public.profiles where id = auth.uid());

@@ -102,7 +102,7 @@ main{padding:14px max(3vw,12px) 80px;max-width:1300px;margin:0 auto}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 textarea,input[type=text],input[type=url],input[type=number],select.f{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font-size:16px}
 textarea{min-height:70px}
-.solr{pointer-events:none}.plan text.sdbt{font-size:.019px;stroke-width:.004}.sdbleg{display:inline-block;width:18px;height:12px;vertical-align:-2px;border:1.5px solid #1565c0}.sdbleg.a{background:rgba(21,101,192,.55)}.sdbleg.e{border-style:dashed;background:#fff}.solleg{display:inline-block;width:18px;height:12px;vertical-align:-2px;border:1px solid #b3001b;background:repeating-linear-gradient(45deg,rgba(231,29,51,.75) 0 2px,rgba(231,29,51,.28) 2px 6px)}
+.solr{pointer-events:none}.sigb{margin:10px 0 14px;padding:10px;border:1px solid var(--line);border-left:4px solid #888;border-radius:8px;background:#fafafa}.sigb.ok{border-left-color:#2e9e5b}.sigimg{max-width:240px;max-height:90px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:6px}.plan text.sdbt{font-size:.019px;stroke-width:.004}.sdbleg{display:inline-block;width:18px;height:12px;vertical-align:-2px;border:1.5px solid #1565c0}.sdbleg.a{background:rgba(21,101,192,.55)}.sdbleg.e{border-style:dashed;background:#fff}.solleg{display:inline-block;width:18px;height:12px;vertical-align:-2px;border:1px solid #b3001b;background:repeating-linear-gradient(45deg,rgba(231,29,51,.75) 0 2px,rgba(231,29,51,.28) 2px 6px)}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.gph{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.gph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}.gph figcaption{padding:6px 8px;font-size:13px}.ph img{cursor:zoom-in}.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px}.lb img{max-width:100%;max-height:80vh;object-fit:contain}.lbc{color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:14px}
 .ph{display:flex;gap:6px;flex-wrap:wrap}.ph img{width:76px;height:76px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 .amw{background:#fff4c2;color:#111;border-left:5px solid #c99a00;padding:8px 10px;font-size:13px;border-radius:4px}
@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v56</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v57</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=56"></script>
-<script src="lib/planning.js?v=56"></script>
+<script src="data.js?v=57"></script>
+<script src="lib/planning.js?v=57"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -239,7 +239,7 @@ async function loadAll(){
   let rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('releves').select('*').order('at',{ascending:true}).order('id',{ascending:true}).range(from,from+999);if(error)throw error;rows=rows.concat(data);if(data.length<1000)break}
   const docs={};for(const r of rows){const d=docs[r.zone_id]||(docs[r.zone_id]={t:{},h:[]});const rec={st:r.st,v:r.v==null?null:+r.v,c:r.c||'',ph:r.photos||[],by:r.by,as:r.by_nom,at:r.at,amOk:r.am_ok};d.t[r.task_id]=rec;d.h.push({task:r.task_id,...rec})}
   for(const a of (za.data||[])){(docs[a.zone_id]||(docs[a.zone_id]={t:{},h:[]})).attrs=a.data||{}}
-  S.docs=docs;if(cf.data&&cf.data.data)S.cfg={...S.cfg,...cf.data.data};applyTaskConfig();if(prof.role==='admin')sb.from('task_lots').upsert(TPL.LOG.map(t=>({task_id:t.id,lot:t.lot}))).then(()=>{},()=>{});S.loaded=new Date();
+  S.docs=docs;if(cf.data&&cf.data.data)S.cfg={...S.cfg,...cf.data.data};applyTaskConfig();if(prof.role==='admin')sb.from('task_lots').upsert(TPL.LOG.map(t=>({task_id:t.id,lot:t.lot})).concat([1,2,3,4,5].map(n=>({task_id:'SIG'+n,lot:'SIG'})))).then(()=>{},()=>{});S.loaded=new Date();
   if(prof.role==='admin')await loadEnt();
   render();
  }catch(e){toast('Base de données injoignable : '+errMsg(e))}
@@ -539,7 +539,36 @@ function vAm(){
 }
 function allHist(){const out=[];for(const id in S.docs)for(const h of (S.docs[id].h||[]))out.push({id,...h});return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 function valTxt(t,r,id){if(!t)return'';if(r.st==='so')return'Sans objet';if(r.st==='nr')return'Non relevé';if(t.mode==='count')return `${r.v} / ${attrs(id).men} menuiseries`;if(t.mode==='bin')return r.v?'Fait':'Pas fait';return r.v+' %'}
-const tOf=(id,tid)=>TPL[Z[id].kind].find(t=>t.id===tid);
+const tOf=(id,tid)=>/^SIG\d$/.test(tid||'')?{id:tid,lot:'SIG',label:'Signature du locataire · intervention '+tid.slice(3),mode:'bin',w:0,am:[]}:TPL[Z[id].kind].find(t=>t.id===tid);
+// ---- signature du locataire en fin d'intervention
+const isSig=h=>/^SIG\d$/.test(h.task||'');
+function sigInfo(id,gi,ts){const ph=PH[gi];const x=ph?(planComp().byLog[id]||{})[ph]:null;let last=null;if(x)for(const st of x.steps)if(!last||(st.e.d+(st.e.pm?1:0))>(last.e.d+(last.e.pm?1:0)))last=st;
+ const lots=[...new Set(ts.map(t=>t.lot))];const mine=prof.role==='admin'?['SIG']:prof.role==='saisie'?lots.filter(l=>prof.lots.includes(l)).concat(ts.filter(t=>(prof.taches||[]).includes(t.id)).map(t=>t.lot)):[];
+ const sig=(doc(id).t||{})['SIG'+(gi+1)];return {last:last&&last.ent,lot:mine[0]||null,can:!!mine.length&&S.canWrite,sig}}
+function sigBlock(id,gi,ts){const I=sigInfo(id,gi,ts),g=I.sig;
+ if(g&&g.st==='v')return `<div class="sigb ok"><b>${+g.v?'✍ Intervention validée par le locataire':'⚠ Signature non obtenue'}</b> · ${fmtD(g.at)} · ${esc(who(g))}${g.c?`<br>Commentaire : « ${esc(g.c)} »`:''}${+g.v&&g.ph&&g.ph[0]?`<br><img class="sigimg" src="${esc(phSrc(g.ph[0]))}" alt="Signature du locataire">`:''}${I.can?`<br><button class="btn rvb" data-sig="${id}|${gi}">${+g.v?'Refaire signer':'Faire signer le locataire'}</button>`:''}</div>`;
+ return `<div class="sigb"><b>Validation par le locataire</b> · en fin d’intervention${I.last?`, par <b>${esc(I.last)}</b> (dernière entreprise au planning)`:''}.${I.can?`<br><button class="btn pri" data-sig="${id}|${gi}">✍ Faire signer le locataire</button>`:'<br><span class="tw">Signature non encore recueillie.</span>'}</div>`}
+function openSig(id,gi){const g=INTER[gi];const I=sigInfo(id,gi,g.t.map(k=>tOf(id,k)).filter(Boolean));if(!I.can){toast('Signature réservée aux entreprises de cette intervention.');return}
+ const old=document.getElementById('sigM');if(old)old.remove();const el=document.createElement('div');el.id='sigM';el.className='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+ el.innerHTML=`<div class="card" style="max-width:560px;width:100%;max-height:96vh;overflow:auto"><h2>Fin d’intervention · ${esc(id)}</h2><p><b>${esc(g.n)}</b></p><p>Le locataire du logement ${esc(id)} atteste que l’intervention est terminée.</p>
+ <div style="position:relative"><canvas id="sigPad" style="width:100%;height:200px;border:2px dashed #888;border-radius:8px;background:#fff;touch-action:none;display:block"></canvas><span class="tw" style="position:absolute;left:10px;bottom:6px;pointer-events:none">Signature du locataire</span></div>
+ <div class="btns" style="margin-top:6px"><button class="btn" id="sigClr">Effacer</button></div>
+ <label>Commentaire du locataire (facultatif)<textarea id="sigC" rows="3" placeholder="Remarques, réserves…"></textarea></label>
+ <div class="btns" style="margin-top:8px"><button class="btn pri" id="sigOk" disabled>Valider la signature</button><button class="btn" id="sigNo">Locataire absent ou refus de signer</button><button class="btn" id="sigX">Annuler</button></div><p class="note" id="sigMsg"></p></div>`;
+ document.body.appendChild(el);const cv=el.querySelector('#sigPad'),dpr=window.devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;const g2=cv.getContext('2d');g2.scale(dpr,dpr);g2.lineWidth=2.5;g2.lineCap='round';g2.lineJoin='round';g2.strokeStyle='#111';
+ let drawing=false,inked=false,lastP=null;const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);lastP=pt(e);g2.beginPath();g2.arc(lastP[0],lastP[1],1.2,0,7);g2.fill();inked=true;el.querySelector('#sigOk').disabled=false});
+ cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);g2.beginPath();g2.moveTo(...lastP);g2.lineTo(...p);g2.stroke();lastP=p});
+ const up=()=>{drawing=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ const close=()=>el.remove();el.querySelector('#sigX').onclick=close;el.addEventListener('click',e=>{if(e.target===el)close()});
+ el.querySelector('#sigClr').onclick=()=>{g2.clearRect(0,0,cv.width,cv.height);inked=false;el.querySelector('#sigOk').disabled=true};
+ const save=async(ok)=>{const c=el.querySelector('#sigC').value.trim();const msg=el.querySelector('#sigMsg');if(!ok&&!c){msg.textContent='Précisez en commentaire : absent, refus, motif…';return}if(ok&&!inked){msg.textContent='La signature est vide.';return}
+  el.querySelectorAll('button').forEach(b=>b.disabled=true);msg.textContent='Enregistrement…';
+  try{let ph=[];if(ok){const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height);o.drawImage(cv,0,0);const blob=await new Promise(r=>out.toBlob(r,'image/png'));const path=`${id}/signature-${gi+1}-${Date.now()}.png`;const {error:eu}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/png'});if(eu)throw eu;S.photoUrls[path]=URL.createObjectURL(blob);ph=[path]}
+   const tid='SIG'+(gi+1);const {data,error}=await sb.from('releves').insert({zone_id:id,task_id:tid,lot:I.lot,st:'v',v:ok?1:0,c,photos:ph,am_ok:false}).select().single();if(error)throw error;
+   const d=S.docs[id]||(S.docs[id]={t:{},h:[]});d.t=d.t||{};d.h=d.h||[];const rec={st:data.st,v:+data.v,c:data.c,ph:data.photos||[],by:data.by,as:data.by_nom,at:data.at,amOk:false};d.t[tid]=rec;d.h.push({task:tid,...rec});close();render();toast(ok?id+' : signature du locataire enregistrée':id+' : signature non obtenue, enregistré')}
+  catch(e){el.querySelectorAll('button').forEach(b=>b.disabled=false);msg.textContent='Échec : '+errMsg(e)+(/Tâche inconnue|foreign key|row-level/.test(String(e.message||e))?' — exécutez le correctif SQL « signature » côté Supabase.':'')}};
+ el.querySelector('#sigOk').onclick=()=>save(true);el.querySelector('#sigNo').onclick=()=>save(false)}
 function vHist(){
  const mine=prof.role==='saisie';const myL=h=>{const t=tOf(h.id,h.task);return t&&(prof.lots.includes(t.lot)||(prof.taches||[]).includes(t.id))};
  const H=allHist().filter(h=>Z[h.id]&&(!mine||myL(h))&&(!S.hT||Z[h.id].tower===S.hT)&&(!S.hL||(tOf(h.id,h.task)||{}).lot===S.hL));names(H.slice(0,200).map(h=>h.by));
@@ -549,7 +578,7 @@ function vHist(){
 const phL=a=>{const del=new Set((S.cfg&&S.cfg.phDel)||[]);return (a||[]).filter(p=>!del.has(p))};
 function vPhotos(){
  const adm=prof.role==='admin';const T=S.gT||'',E=S.gE||'',Lo=S.gL||'';
- const all=[];for(const h of allHist()){if(!Z[h.id])continue;for(const p of phL(h.ph))all.push({p,h})}
+ const all=[];for(const h of allHist()){if(!Z[h.id]||isSig(h))continue;for(const p of phL(h.ph))all.push({p,h})}
  const ents=[...new Set(all.map(x=>who(x.h)))].sort();
  const list=all.filter(({h})=>(!T||Z[h.id].tower===T)&&(!E||who(h)===E)&&(!Lo||(tOf(h.id,h.task)||{}).lot===Lo));
  const n=S.gN||60;
@@ -718,9 +747,10 @@ function groupedTasks(id,z,a){const all=TPL[z.kind].filter(t=>!(condOf(t)&&!cond
  const used=new Set(groups.flatMap(g=>g.ts.map(t=>t.id)));const rest=all.filter(t=>!used.has(t.id));if(rest.length)groups.push({n:'Autres tâches',ts:rest});
  for(const g of groups){if(!g.ts.length)continue;const gk=g.n||'';const byE=new Map();for(const t of g.ts){const e=entOfTask(t);if(!byE.has(e))byE.set(e,[]);byE.get(e).push(t)}
   const open=!g.n||S.igOpen.has(gk)||g.ts.some(t=>t.id===S.edit);
-  if(g.n){const r=aggT(id,g.ts);out.push({h:`<button class="ig" data-ig="${esc(gk)}" aria-expanded="${open}"><span><b>${esc(g.n)}</b><br><span class="igs">${(x=>x?'Prévu du '+fd(x.s)+' au '+fd(x.e)+' · RDV '+(r=>RDVST[r.st||'']+(r.st==='confirme'&&r.d?' '+fd({d:r.d})+(r.cr&&r.cr!=='j'?' '+CREN[r.cr].toLowerCase():''):''))(rdvOf(id,PH[INTER.findIndex(q=>q.n===g.n)]))+' · ':'')(z.kind==='LOG'?(planComp().byLog[id]||{})[PH[INTER.findIndex(q=>q.n===g.n)]]:null)}${esc([...byE.keys()].join(' · '))} · ${r.nr} non relevée(s) sur ${r.n}</span></span><span class="igp">${r.n&&r.nr===r.n?'—':pct(r.p)} <span aria-hidden="true">${open?'▾':'▸'}</span></span></button>`})}
+  if(g.n){const r=aggT(id,g.ts);out.push({h:`<button class="ig" data-ig="${esc(gk)}" aria-expanded="${open}"><span><b>${esc(g.n)}</b><br><span class="igs">${(x=>x?'Prévu du '+fd(x.s)+' au '+fd(x.e)+' · RDV '+(r=>RDVST[r.st||'']+(r.st==='confirme'&&r.d?' '+fd({d:r.d})+(r.cr&&r.cr!=='j'?' '+CREN[r.cr].toLowerCase():''):''))(rdvOf(id,PH[INTER.findIndex(q=>q.n===g.n)]))+' · ':'')(z.kind==='LOG'?(planComp().byLog[id]||{})[PH[INTER.findIndex(q=>q.n===g.n)]]:null)}${esc([...byE.keys()].join(' · '))} · ${r.nr} non relevée(s) sur ${r.n}${(sg=>sg&&sg.st==='v'?(+sg.v?' · ✍ signé locataire':' · ⚠ non signé'):'')((doc(id).t||{})['SIG'+(INTER.findIndex(q=>q.n===g.n)+1)])}</span></span><span class="igp">${r.n&&r.nr===r.n?'—':pct(r.p)} <span aria-hidden="true">${open?'▾':'▸'}</span></span></button>`})}
   if(!open)continue;
-  for(const [e,ts] of byE){const r=aggT(id,ts);out.push({h:`<div class="eg">${esc(e)} <span class="tw">· ${r.n&&r.nr===r.n?'non relevé':pct(r.p)}</span></div>`});for(const t of ts)out.push({t})}}
+  for(const [e,ts] of byE){const r=aggT(id,ts);out.push({h:`<div class="eg">${esc(e)} <span class="tw">· ${r.n&&r.nr===r.n?'non relevé':pct(r.p)}</span></div>`});for(const t of ts)out.push({t})}
+  if(z.kind==='LOG'&&g.n){const gi=INTER.findIndex(q=>q.n===g.n);if(gi>=0)out.push({h:sigBlock(id,gi,g.ts)})}}
  return out}
 function renderSheet(){
  const id=S.open,z=Z[id],a=attrs(id),am=zoneAm(id),r=agg([id]);const adm=prof.role==='admin'&&S.canWrite;
@@ -841,6 +871,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.lb){S.lb=b.dataset.lb;S.phConf=null;render();return}
  if(b.id==='lbClose'||b.id==='lbX'){S.lb=null;S.phConf=null;render();return}
  if(b.dataset.phdel){if(prof.role!=='admin')return;const p=b.dataset.phdel;if(S.phConf!==p){S.phConf=p;render();return}await delPhoto(p);return}
+ if(b.dataset.sig){const [i,g]=b.dataset.sig.split('|');openSig(i,+g);return}
  if(b.id==='fSdb'){S.fSdb=S.fSdb===false;render();return}
  if(b.id==='gMore'){S.gN=(S.gN||60)+60;render();return}
  if(b.id==='plPdf'){exportPlanPdf(b);return}
