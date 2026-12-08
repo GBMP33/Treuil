@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v72</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v73</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -323,6 +323,13 @@ const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
 // intervention 5 : sol souple sur sol amianté, 1 jour par logement sans réfection de SdB, AFS, après sa SdB de la tour
 function withP5(m){// demande du 08/12/2026 : PSO (SdB) démarre au lancement d'AFS de la même tour (lien DD + 0 j) ; appliqué une fois, modifiable ensuite
  if(!m.fixPSO){const tk=m.tasks.map(t=>{if(t.phase!=='P2'||t.ent!=='PSO')return t;const afs=m.tasks.find(q=>q.phase==='P2'&&q.ent==='AFS'&&q.tour===t.tour);return afs?{...t,pred:afs.n,lien:'DD',dec:0}:t});m={...m,tasks:tk,fixPSO:1}}
+// demande du 08/12/2026 (2) : SdB en 7 jours = GBE + PLAQ jours 1-2, AFS jours 2-4 (3 j), PSO jours 5-7 (3 j) ; appliqué une fois, modifiable ensuite
+ if(!m.fixSdb7){const D={GBE:{dur:2,lien:'FD',dec:0},PLAQ:{dur:2,lien:'DD',dec:0},AFS:{dur:3,lien:'DD',dec:1},PSO:{dur:3,lien:'FD',dec:0}};
+  const tpl=(m.tpl||[]).map(x=>x.phase==='P2'&&D[x.ent]?{...x,...D[x.ent],par:x.par||2}:x);
+  const TW={GBE:null,PLAQ:['GBE','DD',0],AFS:['PLAQ','DD',1],PSO:['AFS','DD',3]};
+  const tk=m.tasks.map(t=>{if(t.phase!=='P2'||!D[t.ent])return t;const o={...t,jo:D[t.ent].dur};const r=TW[t.ent];if(r){const pr=m.tasks.find(q=>q.phase==='P2'&&q.ent===r[0]&&q.tour===t.tour);if(pr){o.pred=pr.n;o.lien=r[1];o.dec=r[2];o.imp=null}}return o});
+  const pal=Object.fromEntries(Object.entries(m.pal||{}).filter(([k])=>k!=='P2|AFS'&&k!=='P2|PSO'&&k!=='P2|PLAQ'));
+  m={...m,tpl,tasks:tk,pal,fixSdb7:1,fixPSO:1}}
 // code entreprise : GDR (et non GRD, comme dans le fichier planning)
  const fx=e=>e==='GRD'?'GDR':e;if(m.tasks.some(t=>t.ent==='GRD')||(m.tpl||[]).some(t=>t.ent==='GRD')||Object.keys(m.pal||{}).some(k=>k.endsWith('|GRD'))){m={...m,tasks:m.tasks.map(t=>({...t,ent:fx(t.ent)})),tpl:(m.tpl||[]).map(t=>({...t,ent:fx(t.ent)})),pal:Object.fromEntries(Object.entries(m.pal||{}).map(([k,v])=>[k.replace(/\|GRD$/,'|GDR'),v]))}}
 const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks.map(t=>t.phase==='P5'?{...t,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t.tour&&!!attrs(z.id).solAm).length}:t);
