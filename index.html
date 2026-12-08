@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v76</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v77</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -358,16 +358,18 @@ function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=
   const slots=[];if(ref)for(const y of ref.list){const st=y.steps.find(q=>q.ent==='AFS');if(st)slots.push({h:hOf(st.s)-(st.s.pm?1:0)+2,cap:2})}slots.sort((a,b)=>a.h-b.h);
   let lastH=slots.length?slots[slots.length-1].h:(ref&&ref.list.length?hOf(ref.list[ref.list.length-1].e)+1:null);
   const ord=r.list.slice().sort((a,b)=>num(a.id)-num(b.id));const out={};
-  for(const x of ord){const rooms=(SOLP[x.id]&&SOLP[x.id].r.length?SOLP[x.id].r:['pièce']);const n=rooms.length;const days=[];// une pièce par jour (demande du 08/12/2026)
-   if(x.pin){const h=x.h0-(x.h0%2);for(let k=0;k<n;k++)days.push(h+2*k)}
-   else if(attrs(x.id).sdb&&byLog[x.id]&&byLog[x.id].P2){const st=byLog[x.id].P2.steps.find(q=>q.ent==='AFS');const e=st?hOf(st.e):hOf(byLog[x.id].P2.e);const h=e+1+((e+1)%2);for(let k=0;k<n;k++)days.push(h+2*k)}
-   else{// 2e jour d'AFS dans les SdB de l'escalier (2 pièces par jour au total), à partir de la SdB qui précède ce logement ; chaque pièce un jour différent
+  for(const x of ord){const rooms=(SOLP[x.id]&&SOLP[x.id].r.length?SOLP[x.id].r:['pièce']);const n=rooms.length;const days=[];// ½ journée par pièce, 2 pièces par jour, de préférence du même logement (demande du 08/12/2026)
+   const seq=h=>{for(let k=0;k<n;k+=2)days.push([h+(k/2)*2,Math.min(2,n-k)])};
+   if(x.pin)seq(x.h0-(x.h0%2));
+   else if(attrs(x.id).sdb&&byLog[x.id]&&byLog[x.id].P2){const st=byLog[x.id].P2.steps.find(q=>q.ent==='AFS');const e=st?hOf(st.e):hOf(byLog[x.id].P2.e);seq(e+1+((e+1)%2))}
+   else{// 2e jour d'AFS dans les SdB de l'escalier (2 demi-journées), à partir de la SdB qui précède ce logement
     const bef=ref?ref.list.filter(y=>num(y.id)<num(x.id)).sort((p,q)=>num(p.id)-num(q.id)).pop():null;const bst=bef&&bef.steps.find(q=>q.ent==='AFS');const refH=bst?hOf(bst.s)-(bst.s.pm?1:0)+2:-1;
-    let k0=slots.findIndex(sl=>sl.h>=refH);if(k0<0)k0=slots.length;
-    for(let k=0;k<n;k++){while(k0<slots.length&&(slots[k0].cap<=0||days.includes(slots[k0].h)))k0++;
-     if(k0<slots.length){slots[k0].cap--;days.push(slots[k0].h);k0++}else{if(lastH==null)lastH=hOf(x.s)-2;lastH+=2;days.push(lastH)}}}
-   days.sort((a,b)=>a-b);const h0=days[0],h1=days[days.length-1]+1;const s0=half(h0),e0=half(h1);
-   out[x.id]={...x,h0,s:s0,e:e0,follow:true,steps:days.map((h,k)=>({label:'Sol souple amianté · '+rooms[k],ent:'AFS',s:half(h),e:half(h+1)}))};byLog[x.id].P5=out[x.id]}
+    let k0=slots.findIndex(sl=>sl.h>=refH);if(k0<0)k0=slots.length;let left=n;
+    while(left>0){while(k0<slots.length&&(slots[k0].cap<=0||(left>=2&&slots[k0].cap<2&&slots.slice(k0+1).some(z=>z.cap>=2))))k0++;
+     if(k0<slots.length){const k=Math.min(slots[k0].cap,left);slots[k0].cap-=k;days.push([slots[k0].h,k]);left-=k;k0++}else{if(lastH==null)lastH=hOf(x.s)-2;lastH+=2;const k=Math.min(2,left);days.push([lastH,k]);left-=k}}}
+   days.sort((a,b)=>a[0]-b[0]);const h0=days[0][0],h1=days[days.length-1][0]+1;const s0=half(h0),e0=half(h1);let ri=0;
+   const steps=days.flatMap(([h,k])=>Array.from({length:k},()=>({label:'Sol souple amianté · '+rooms[ri++]+' (½ j)',ent:'AFS',s:half(h),e:half(h+1)})));
+   out[x.id]={...x,h0,s:s0,e:e0,follow:true,steps};byLog[x.id].P5=out[x.id]}
   r.list=r.list.map(x=>out[x.id]||x);r.last=r.list.reduce((m,x)=>!m||x.e.d+(x.e.pm?1:0)>m.d+(m.pm?1:0)?x.e:m,null)}
  S.pc={key,comp,L,byLog,err,model:c.model};return S.pc}
 function interOf(ph){const g=INTER[PH.indexOf(ph)];return g?g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean):[]}
