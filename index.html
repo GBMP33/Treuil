@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v77</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v78</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -152,7 +152,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
 <script src="data.js?v=69"></script>
-<script src="lib/planning.js?v=69"></script>
+<script src="lib/planning.js?v=78"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -340,13 +340,16 @@ const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||
 function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P1'?ids.filter(id=>!attrs(id).sdb||keepP1(id)):ph==='P2'?ids.filter(id=>attrs(id).sdb):ph==='P5'?ids.filter(id=>!!attrs(id).solAm):ids}
 function planIds(ph,t){const el=planEligible(ph,t),set=new Set(el),o=(planCfg().order[ph+'|'+t]||[]).filter(id=>set.has(id));return o.concat(el.filter(id=>!o.includes(id)))}
 function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const r=rdvOf(z.id,ph);if(r.st==='confirme'&&r.d)o[z.id]={d:r.d,pm:r.cr==='a'}}return o}
-function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&keepP1(z.id)).map(z=>z.id)]);if(S.pc&&S.pc.key===key)return S.pc;
+function phStarted(id,ph){const t=doc(id).t||{};const gi=PH.indexOf(ph);const ks=ph==='P5'?['SA1']:(INTER[gi]?INTER[gi].t:[]);const ks2=ph==='P2'&&attrs(id).sdb&&!keepP1(id)&&INTER[0]?ks.concat(INTER[0].t):ks;return ks2.some(k=>t[k]&&t[k].st==='v')}
+function planComp(){const c=planCfg();const TD=todayIso();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&keepP1(z.id)).map(z=>z.id),TD,Object.values(Z).filter(z=>z.kind==='LOG').map(z=>PH.filter(ph=>phStarted(z.id,ph)).join('')).join()]);if(S.pc&&S.pc.key===key)return S.pc;
  let comp=null,err=null;try{comp=TP.compute(c.model,c.off)}catch(e){err=e.message}const L={},byLog={};
  // intervention 1 (électricité hors logements à SdB refaite, dont SdB déjà rénovées) : après la fin du cycle SdB des 4 tours (demande du 08/12/2026) ; RDV confirmés inchangés
  const PHO=['P2',...PH.filter(p=>p!=='P2')];const compFor=(ph,t)=>{if(ph!=='P1')return comp;const ends=Object.keys(TOW).map(x=>L['P2|'+x]&&L['P2|'+x].last).filter(Boolean).map(e=>TP.isoToNum(e.d));const main=c.model.tasks.find(q=>q.phase==='P1'&&q.tour===t);if(!ends.length||!main||!comp.res.get(main.n))return comp;
   const C1=comp.calFor(main.ent);const n=C1.day(C1.idx(Math.max(...ends))+1);// fin du cycle SdB des 4 tours
  const r0=comp.res.get(main.n);if(r0.s>=n)return comp;const res=new Map(comp.res);res.set(main.n,{...r0,s:n});return Object.assign(Object.create(comp),{res})};
- if(comp)for(const ph of PHO)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,compFor(ph,t),ph,t,planIds(ph,t),pins[ph],null);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
+ if(comp)for(const ph of PHO)for(const t of Object.keys(TOW)){const cp=compFor(ph,t),ids=planIds(ph,t);const r0=TP.logements(c.model,cp,ph,t,ids,pins[ph],null);
+  // RDV non pris (barre rayée) dont la date est passée : recalés à partir d'aujourd'hui ; les logements déjà commencés restent à leur date
+  let r=r0;if(r0&&r0.list.some(x=>!x.pin&&x.s.d<TD)){const pp={...pins[ph]};for(const x of r0.list)if(!x.pin&&x.s.d<TD&&phStarted(x.id,ph))pp[x.id]={d:x.s.d,pm:x.s.pm};r=TP.logements(c.model,cp,ph,t,ids,pp,null,TD)}L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
  // intervention 2 : l'électricien (ENELAT) passe la veille du démarrage de chaque salle de bain ; les dates SdB ne bougent pas
  if(comp){const CE=comp.calFor('ENELAT');for(const t of Object.keys(TOW)){const r=L['P2|'+t];if(!r)continue;for(const x of r.list){const n0=TP.isoToNum(x.s.d);const k=CE.idx(n0)-1;const d=TP.numToIso(CE.day(k));const e0={d,pm:true},s0={d,pm:false};
   if(keepP1(x.id))continue;if(!x.steps.some(q=>q.ent==='ENELAT'))x.steps.unshift({label:'Électricité · mise en conformité (la veille de la SdB)',ent:'ENELAT',s:s0,e:e0});x.s=s0}}}
