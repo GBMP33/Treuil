@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v62</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v63</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=62"></script>
-<script src="lib/planning.js?v=62"></script>
+<script src="data.js?v=63"></script>
+<script src="lib/planning.js?v=63"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -553,7 +553,7 @@ function sigInfo(id,gi,ts){const ph=PH[gi];const x=ph?(planComp().byLog[id]||{})
  const lots=[...new Set(ts.map(t=>t.lot))];const mine=prof.role==='admin'?['SIG']:prof.role==='saisie'?lots.filter(l=>prof.lots.includes(l)).concat(ts.filter(t=>(prof.taches||[]).includes(t.id)).map(t=>t.lot)):[];
  const sig=(doc(id).t||{})['SIG'+(gi+1)];return {last:last&&last.ent,lot:mine[0]||null,can:!!mine.length&&S.canWrite,sig}}
 function sigBlock(id,gi,ts){const I=sigInfo(id,gi,ts),g=I.sig;
- if(g&&g.st==='v')return `<div class="sigb ok"><b>${+g.v?'✍ Intervention validée par le locataire':'⚠ Signature non obtenue'}</b> · ${fmtD(g.at)} · ${esc(who(g))}${g.c?`<br>Commentaire : « ${esc(g.c)} »`:''}${+g.v&&g.ph&&g.ph[0]?`<br><img class="sigimg" src="${esc(phSrc(g.ph[0]))}" alt="Signature du locataire">`:''}${I.can?`<br><button class="btn rvb" data-sig="${id}|${gi}">${+g.v?'Refaire signer':'Faire signer le locataire'}</button>`:''}</div>`;
+ if(g&&g.st==='v')return `<div class="sigb ok"><b>${+g.v?'✍ Intervention validée par le locataire':'⚠ Signature non obtenue'}</b> · ${fmtD(g.at)} · ${esc(who(g))}${g.c&&(prof.role!=='saisie'||I.can)?`<br>Commentaire : « ${esc(g.c)} »`:''}${+g.v&&g.ph&&g.ph[0]&&(prof.role!=='saisie'||I.can)?`<br><img class="sigimg" src="${esc(phSrc(g.ph[0]))}" alt="Signature du locataire">`:''}${I.can?`<br><button class="btn rvb" data-sig="${id}|${gi}">${+g.v?'Refaire signer':'Faire signer le locataire'}</button>`:''}</div>`;
  return `<div class="sigb"><b>Validation par le locataire</b> · en fin d’intervention${I.last?`, par <b>${esc(I.last)}</b> (dernière entreprise au planning)`:''}.${I.can?`<br><button class="btn pri" data-sig="${id}|${gi}">✍ Faire signer le locataire</button>`:'<br><span class="tw">Signature non encore recueillie.</span>'}</div>`}
 function openSig(id,gi){const g=INTER[gi];const I=sigInfo(id,gi,g.t.map(k=>tOf(id,k)).filter(Boolean));if(!I.can){toast('Signature réservée aux entreprises de cette intervention.');return}
  const old=document.getElementById('sigM');if(old)old.remove();const el=document.createElement('div');el.id='sigM';el.className='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
@@ -770,10 +770,10 @@ function renderSheet(){
  if(z.kind==='LOG')h+=`<section class="sdbrow"><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0"><b>Salle de bain</b>${sdbSel(id,adm)}${a.sdbSrc?`<span class="tw">${esc(a.sdbSrc)}</span>`:''}</label><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0"><b>Sol souple sur sol amianté</b>${solSel(id,adm)}${SOLP[id]?`<span class="tw"><span class="solleg"></span> carnet : ${esc(SOLP[id].r.join(', '))}</span>`:amSol(id)?'<span class="tw">amiante au sol repéré</span>':''}</label></section>`;
  if(z.kind==='LOG')h+=`<section><details><summary style="font-weight:700;min-height:32px">Informations du logement <span class="tw">· ${esc(a.men)} menuiseries · plomb ${{nr:'non renseigné',oui:'présent',non:'absent'}[a.plomb]||''}${a.sdb?' · réfection SdB':a.sdbConf==='renovee'?' · SdB déjà rénovée':''}</span></summary><div class="grid2" style="gap:10px;margin-top:8px"><label>Menuiseries<input type="number" min="1" max="12" id="aMen" value="${esc(a.men)}" ${adm?'':'disabled'}></label><label>Amiante<select class="f" id="aAm" ${adm?'':'disabled'}>${[['oui','Présent'],['non','Non trouvé'],['verif','À vérifier']].map(([k,l])=>`<option value="${k}" ${a.am===k?'selected':''}>${l}</option>`).join('')}</select></label><label>Plomb<select class="f" id="aPb" ${adm?'':'disabled'}>${[['nr','Non renseigné'],['oui','Présent'],['non','Absent']].map(([k,l])=>`<option value="${k}" ${a.plomb===k?'selected':''}>${l}</option>`).join('')}</select></label><label>État des lieux (lien)<input type="url" id="aEdl" placeholder="https://…" value="${esc(a.edl)}" ${adm?'':'disabled'}></label></div>${a.edl&&/^https:\/\//.test(a.edl)?`<p><a href="${esc(a.edl)}" target="_blank" rel="noopener">Ouvrir l’état des lieux</a></p>`:''}</details></section>`;
  h+='<section>';
- for(const it of groupedTasks(id,z,a)){if(it.h){h+=it.h;continue}const t=it.t;const s=taskState(id,t),tp=taskPct(id,t);const amT=am.st==='oui'&&t.am.some(c=>am.cats.includes(c));const ed=canEditTask(t);
+ for(const it of groupedTasks(id,z,a)){if(it.h){h+=it.h;continue}const t=it.t;const s=taskState(id,t),tp=taskPct(id,t);const amT=am.st==='oui'&&t.am.some(c=>am.cats.includes(c));const ed=canEditTask(t);const seeN=prof.role!=='saisie'||ed;// commentaires et photos d'un autre lot : cachés aux entreprises
   const stt=s.st==='so'?'<span class="st nr">sans objet</span>':s.st==='nr'?'<span class="st nr">non relevé</span>':`<span class="st">${t.mode==='count'?esc(s.v)+'/'+esc(a.men):t.mode==='bin'?(s.v?'fait':'0 %'):esc(s.v)+' %'}</span>`;
   h+=`<div class="task"><button data-task="${t.id}" aria-expanded="${S.edit===t.id}"><span class="lot">${t.lot}</span><span>${amT?'⚠ ':''}${esc((l=>l.charAt(0).toUpperCase()+l.slice(1))(t.label.replace(/^SdB · /,'')))}<br><span class="tw">poids ${String(t.w).replace('.',',')}${s.at?' · '+fmtD(s.at)+' · '+esc(who(s)):''}</span></span>${stt}</button>`;
-  if(S.edit===t.id){const d=S.draft;h+=`<div class="ed">${amT?`<div class="amw"><b>Zone amiantée :</b> ${esc(am.cats.map(c=>AMC[c]).join(', '))}. Mode opératoire validé AMO / SPS obligatoire.</div>`:''}${s.c?`<div class="mute">Dernière remarque : ${esc(s.c)}</div>`:''}`;
+  if(S.edit===t.id){const d=S.draft;h+=`<div class="ed">${amT?`<div class="amw"><b>Zone amiantée :</b> ${esc(am.cats.map(c=>AMC[c]).join(', '))}. Mode opératoire validé AMO / SPS obligatoire.</div>`:''}${s.c&&seeN?`<div class="mute">Dernière remarque : ${esc(s.c)}</div>`:''}`;
    if(!ed)h+=`<p class="mute">${prof.role==='cons'||!S.canWrite?'Profil en consultation : lecture seule.':'Cette tâche relève du lot '+t.lot+' : saisie réservée à ce lot.'}</p>`;
    else{h+=`<div class="btns"><button class="btn ${d.st==='nr'?'on':''}" data-st="nr">Non relevé</button><button class="btn ${d.st==='so'?'on':''}" data-st="so">Sans objet</button></div>`;
     if(t.mode==='pct')h+=`<label>Avancement : <b id="pv">${d.v} %</b><input type="range" min="0" max="100" step="5" id="rng" value="${d.v}"></label><div class="btns">${[0,25,50,75,100].map(v=>`<button class="btn ${d.st==='v'&&+d.v===v?'on':''}" data-v="${v}">${v} %</button>`).join('')}</div>`;
@@ -782,7 +782,7 @@ function renderSheet(){
     h+=`<label>Remarques, travaux restant à faire<textarea id="cm">${esc(d.c)}</textarea></label><label class="btn" style="display:inline-flex;align-items:center;gap:6px;width:max-content">📷 Ajouter des photos<input type="file" accept="image/*" multiple id="phI" style="display:none"></label><div class="ph">${d.ph.map(p=>`<img src="${esc(phSrc(p))}" alt="Photo">`).join('')}</div>`;
     if(amT&&S.cfg.amCheck)h+=`<label class="chk"><input type="checkbox" id="amOk" ${d.amOk?'checked':''}> Mode opératoire amiante appliqué</label>`;
     h+=`<div class="btns"><button class="btn pri" id="sv">Enregistrer le relevé</button><button class="btn" id="cx">Annuler</button></div>`}
-   const hs=(doc(id).h||[]).filter(x=>x.task===t.id).slice(-5).reverse();if(hs.length)h+=`<div class="tw"><b>Historique</b><br>${hs.map(x=>`${fmtD(x.at)} · ${esc(valTxt(t,x,id))} · ${esc(who(x))}${x.c?' — '+esc(x.c):''}`).join('<br>')}</div>`;
+   const hs=(doc(id).h||[]).filter(x=>x.task===t.id).slice(-5).reverse();if(hs.length)h+=`<div class="tw"><b>Historique</b><br>${hs.map(x=>`${fmtD(x.at)} · ${esc(valTxt(t,x,id))} · ${esc(who(x))}${x.c&&seeN?' — '+esc(x.c):''}`).join('<br>')}</div>`;
    h+='</div>'}
   h+='</div>'}
  h+='</section>';
