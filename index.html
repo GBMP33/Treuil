@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v84</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v85</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -327,6 +327,10 @@ const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
 function withP5(m){// demande du 08/12/2026 : PSO (SdB) démarre au lancement d'AFS de la même tour (lien DD + 0 j) ; appliqué une fois, modifiable ensuite
  if(!m.fixPSO){const tk=m.tasks.map(t=>{if(t.phase!=='P2'||t.ent!=='PSO')return t;const afs=m.tasks.find(q=>q.phase==='P2'&&q.ent==='AFS'&&q.tour===t.tour);return afs?{...t,pred:afs.n,lien:'DD',dec:0}:t});m={...m,tasks:tk,fixPSO:1}}
 // demande du 08/12/2026 (2) : SdB en 7 jours = GBE + PLAQ jours 1-2, AFS jours 2-4 (3 j), PSO jours 5-7 (3 j) ; appliqué une fois, modifiable ensuite
+ // demande du 08/12/2026 (3) : intervention 4 (MTA) = 2 logements en simultané, chauffage GBE 2 jours puis peinture PSO 2 jours ; appliqué une fois
+ if(!m.fixMta){const D={GBE:{dur:2,lien:'',dec:0},PSO:{dur:2,lien:'FD',dec:0}};
+  m={...m,fixMta:1,sim:{...(m.sim||{}),P4:2},tpl:(m.tpl||[]).map(x=>x.phase==='P4'&&D[x.ent]?{...x,...D[x.ent],par:2}:x),
+   tasks:m.tasks.map(t=>t.phase==='P4'&&D[t.ent]?{...t,jo:2,eq:1}:t),pal:Object.fromEntries(Object.entries(m.pal||{}).filter(([k])=>!k.startsWith('P4|')))}}
  if(!m.fixSdb7){const D={GBE:{dur:2,lien:'FD',dec:0},PLAQ:{dur:2,lien:'DD',dec:0},AFS:{dur:3,lien:'DD',dec:1},PSO:{dur:3,lien:'FD',dec:0}};
   const tpl=(m.tpl||[]).map(x=>x.phase==='P2'&&D[x.ent]?{...x,...D[x.ent],par:x.par||2}:x);
   const TW={GBE:null,PLAQ:['GBE','DD',0],AFS:['PLAQ','DD',1],PSO:['AFS','DD',3]};
