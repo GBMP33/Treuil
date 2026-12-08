@@ -270,6 +270,23 @@ $$ begin
   insert into public.journal (profile_id, nom, action, detail) values (auth.uid(), (select nom from public.profiles where id = auth.uid()), 'modification entreprise', trim(p_nom));
 end $$;
 
+create or replace function public.admin_delete_entreprise(p_id uuid) returns void
+language plpgsql security definer set search_path = public, auth as
+$$
+declare n text;
+begin
+  perform public.assert_admin();
+  if p_id = auth.uid() then raise exception 'Vous ne pouvez pas supprimer votre propre compte.'; end if;
+  select nom into n from public.profiles where id = p_id;
+  if n is null then raise exception 'Entreprise inconnue.'; end if;
+  delete from public.entreprise_secrets where id = p_id;
+  delete from public.profiles where id = p_id;
+  delete from auth.users where id = p_id;
+  insert into public.journal (profile_id, nom, action, detail) values (auth.uid(), (select nom from public.profiles where id = auth.uid()), 'suppression entreprise', n);
+end $$;
+revoke all on function public.admin_delete_entreprise(uuid) from public, anon;
+grant execute on function public.admin_delete_entreprise(uuid) to authenticated;
+
 create or replace function public.admin_get_code(p_id uuid) returns text
 language plpgsql security definer set search_path = public as
 $$ declare c text; begin
