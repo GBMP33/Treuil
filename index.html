@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v83</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v84</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -238,9 +238,9 @@ async function loadAll(){
   const [za,cf]=await Promise.all([sb.from('zone_attrs').select('*'),sb.from('config').select('data').eq('id',1).maybeSingle()]);
   if(za.error)throw za.error;
   let rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('releves').select('*').order('at',{ascending:true}).order('id',{ascending:true}).range(from,from+999);if(error)throw error;rows=rows.concat(data);if(data.length<1000)break}
-  const docs={};for(const r of rows){const d=docs[r.zone_id]||(docs[r.zone_id]={t:{},h:[]});const rec={st:r.st,v:r.v==null?null:+r.v,c:r.c||'',ph:r.photos||[],by:r.by,as:r.by_nom,at:r.at,amOk:r.am_ok};d.t[r.task_id]=rec;d.h.push({task:r.task_id,...rec})}
+  const docs={};for(const r of rows){const d=docs[r.zone_id]||(docs[r.zone_id]={t:{},h:[]});const rec={rid:r.id,st:r.st,v:r.v==null?null:+r.v,c:r.c||'',ph:r.photos||[],by:r.by,as:r.by_nom,at:r.at,amOk:r.am_ok};d.t[r.task_id]=rec;d.h.push({task:r.task_id,...rec})}
   for(const a of (za.data||[])){(docs[a.zone_id]||(docs[a.zone_id]={t:{},h:[]})).attrs=a.data||{}}
-  S.docs=docs;if(cf.data&&cf.data.data)S.cfg={...S.cfg,...cf.data.data};applyTaskConfig();if(prof.role==='admin')sb.from('task_lots').upsert(TPL.LOG.map(t=>({task_id:t.id,lot:t.lot})).concat([1,2,3,4,5].map(n=>({task_id:'SIG'+n,lot:'SIG'})))).then(()=>{},()=>{});S.loaded=new Date();
+  S.docs=docs;liveStart();if(cf.data&&cf.data.data)S.cfg={...S.cfg,...cf.data.data};applyTaskConfig();if(prof.role==='admin')sb.from('task_lots').upsert(TPL.LOG.map(t=>({task_id:t.id,lot:t.lot})).concat([1,2,3,4,5].map(n=>({task_id:'SIG'+n,lot:'SIG'})))).then(()=>{},()=>{});S.loaded=new Date();
   if(prof.role==='admin')await loadEnt();
   render();
  }catch(e){toast('Base de données injoignable : '+errMsg(e))}
@@ -258,7 +258,7 @@ async function putCfg(c){const {error}=await cfgWrite(c);if(error){toast('Régla
 async function saveTask(id,t,st,v,c,ph,amOk){
  const {data,error}=await sb.from('releves').insert({zone_id:id,task_id:t.id,st,v:st==='v'?v:null,c:c||'',photos:ph||[],am_ok:!!amOk}).select().single();
  if(error){toast(/row-level security/.test(error.message)?'Enregistrement refusé : ce lot ne vous est pas attribué.':'Enregistrement impossible : '+errMsg(error));return false}
- const d=S.docs[id]||(S.docs[id]={t:{},h:[]});d.t=d.t||{};d.h=d.h||[];const rec={st:data.st,v:data.v==null?null:+data.v,c:data.c,ph:data.photos||[],by:data.by,as:data.by_nom,at:data.at,amOk:data.am_ok};d.t[t.id]=rec;d.h.push({task:t.id,...rec});render();toast('Relevé enregistré · '+Z[id].name);return true}
+ const d=S.docs[id]||(S.docs[id]={t:{},h:[]});d.t=d.t||{};d.h=d.h||[];const rec={rid:data.id,st:data.st,v:data.v==null?null:+data.v,c:data.c,ph:data.photos||[],by:data.by,as:data.by_nom,at:data.at,amOk:data.am_ok};d.t[t.id]=rec;d.h.push({task:t.id,...rec});render();toast('Relevé enregistré · '+Z[id].name);return true}
 async function saveAttrs(id,patch){const cur=(S.docs[id]&&S.docs[id].attrs)||{};const data={...cur,...patch};const {error}=await sb.from('zone_attrs').upsert({zone_id:id,data,updated_by:S.session.user.id,updated_at:new Date().toISOString()});if(error){toast('Non enregistré : '+errMsg(error));return}(S.docs[id]||(S.docs[id]={t:{},h:[]})).attrs=data;render()}
 async function compress(file){const img=await createImageBitmap(file);const m=1600,r=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',.72))}
 async function upPhoto(file){const b=await compress(file);const path=`${S.open}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;const {error}=await sb.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(error)throw error;const u=URL.createObjectURL(b);S.photoUrls[path]=u;return path}
@@ -601,7 +601,7 @@ function openSig(id,gi){const g=INTER[gi];const I=sigInfo(id,gi,g.t.map(k=>tOf(i
   el.querySelectorAll('button').forEach(b=>b.disabled=true);msg.textContent='Enregistrement…';
   try{let ph=[];if(ok){const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height);o.drawImage(cv,0,0);const blob=await new Promise(r=>out.toBlob(r,'image/png'));const path=`${id}/signature-${gi+1}-${Date.now()}.png`;const {error:eu}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/png'});if(eu)throw eu;S.photoUrls[path]=URL.createObjectURL(blob);ph=[path]}
    const tid='SIG'+(gi+1);const {data,error}=await sb.from('releves').insert({zone_id:id,task_id:tid,lot:I.lot,st:'v',v:ok?1:0,c,photos:ph,am_ok:false}).select().single();if(error)throw error;
-   const d=S.docs[id]||(S.docs[id]={t:{},h:[]});d.t=d.t||{};d.h=d.h||[];const rec={st:data.st,v:+data.v,c:data.c,ph:data.photos||[],by:data.by,as:data.by_nom,at:data.at,amOk:false};d.t[tid]=rec;d.h.push({task:tid,...rec});close();render();toast(ok?id+' : signature du locataire enregistrée':id+' : signature non obtenue, enregistré')}
+   const d=S.docs[id]||(S.docs[id]={t:{},h:[]});d.t=d.t||{};d.h=d.h||[];const rec={rid:data.id,st:data.st,v:+data.v,c:data.c,ph:data.photos||[],by:data.by,as:data.by_nom,at:data.at,amOk:false};d.t[tid]=rec;d.h.push({task:tid,...rec});close();render();toast(ok?id+' : signature du locataire enregistrée':id+' : signature non obtenue, enregistré')}
   catch(e){el.querySelectorAll('button').forEach(b=>b.disabled=false);msg.textContent='Échec : '+errMsg(e)+(/Tâche inconnue|foreign key|row-level/.test(String(e.message||e))?' — exécutez le correctif SQL « signature » côté Supabase.':'')}};
  el.querySelector('#sigOk').onclick=()=>save(true);el.querySelector('#sigNo').onclick=()=>save(false)}
 function vHist(){
@@ -1131,7 +1131,20 @@ try{S.pinEnt=localStorage.getItem('treuil-ent')||null}catch(e){}
 /* ---------- Démarrage ---------- */
 render();
 sb.auth.getSession().then(({data})=>{S.session=data.session;if(S.session)loadAll();else render()});
-sb.auth.onAuthStateChange((ev,ses)=>{const was=S.session&&S.session.user.id;S.session=ses;if(!ses){S.me=null;S.docs={};S.ents=null;S.journal=null;setProf();closeSheet();render()}else if(was!==ses.user.id){loadAll()}});
+sb.auth.onAuthStateChange((ev,ses)=>{const was=S.session&&S.session.user.id;S.session=ses;if(!ses){liveStop();S.me=null;S.docs={};S.ents=null;S.journal=null;setProf();closeSheet();render()}else if(was!==ses.user.id){loadAll()}});
+/* ---------- Mise à jour en direct entre appareils (Supabase Realtime) ---------- */
+function liveSafe(){const ae=document.activeElement;return !S.edit&&!S.ask&&!S.lb&&!document.getElementById('sigM')&&!teDirty()&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))}
+function liveRender(){clearTimeout(liveRender.t);liveRender.t=setTimeout(()=>{if(liveSafe()){S.pc=null;render();if(S.open&&!S.edit)renderSheet();S.livePend=false}else{S.livePend=true;liveRender()}},400)}
+function liveRel(r){if(!r||!r.zone_id)return;const d=S.docs[r.zone_id]||(S.docs[r.zone_id]={t:{},h:[]});d.t=d.t||{};d.h=d.h||[];if(d.h.some(h=>h.rid===r.id))return;
+ const rec={rid:r.id,st:r.st,v:r.v==null?null:+r.v,c:r.c||'',ph:r.photos||[],by:r.by,as:r.by_nom,at:r.at,amOk:r.am_ok};const cur=d.t[r.task_id];if(!cur||String(cur.at)<=String(r.at))d.t[r.task_id]=rec;d.h.push({task:r.task_id,...rec});d.h.sort((a,b)=>String(a.at).localeCompare(String(b.at)));liveRender()}
+function liveStart(){if(S.live||!S.session||!sb.channel)return;try{S.live=sb.channel('treuil-live')
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'releves'},p=>liveRel(p.new))
+ .on('postgres_changes',{event:'DELETE',schema:'public',table:'releves'},()=>{clearTimeout(liveStart.t);liveStart.t=setTimeout(()=>loadAll(),1500)})
+ .on('postgres_changes',{event:'*',schema:'public',table:'zone_attrs'},p=>{const r=p.new;if(!r||!r.zone_id)return;(S.docs[r.zone_id]||(S.docs[r.zone_id]={t:{},h:[]})).attrs=r.data||{};liveRender()})
+ .on('postgres_changes',{event:'*',schema:'public',table:'config'},p=>{const r=p.new;if(!r||!r.data)return;S.cfg={...S.cfg,...r.data};if(!teDirty())applyTaskConfig();liveRender()})
+ .subscribe(st=>{S.liveSt=st})}catch(e){console.warn(e)}}
+function liveStop(){if(S.live){try{sb.removeChannel(S.live)}catch(e){}S.live=null}}
+setInterval(()=>{if(S.session&&document.visibilityState==='visible'&&S.liveSt!=='SUBSCRIBED'&&(!S.loaded||Date.now()-S.loaded>60000)&&liveSafe())loadAll()},30000);// secours si le direct n'est pas activé
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.session&&(!S.loaded||Date.now()-S.loaded>60000))loadAll()});
 setInterval(()=>{if(document.visibilityState==='visible'&&S.session&&!S.edit)loadAll()},180000);
 if('serviceWorker' in navigator){let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),300000)}).catch(()=>{})}

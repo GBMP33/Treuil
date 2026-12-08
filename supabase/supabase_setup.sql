@@ -374,6 +374,15 @@ drop policy if exists p_cfg_write on public.config;
 create policy p_cfg_read  on public.config for select to authenticated using (public.is_active());
 create policy p_cfg_write on public.config for update to authenticated using (public.my_role() = 'admin') with check (public.my_role() = 'admin');
 
+-- ---------- Mise à jour en direct entre appareils (Realtime) ----------
+do $r$ declare t text; begin
+  foreach t in array array['releves','zone_attrs','config'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $r$;
+
 -- ---------- Photos (stockage privé) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 3145728, array['image/jpeg','image/png','image/webp'])
