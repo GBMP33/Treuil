@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v57</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v58</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=57"></script>
-<script src="lib/planning.js?v=57"></script>
+<script src="data.js?v=58"></script>
+<script src="lib/planning.js?v=58"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -323,11 +323,13 @@ const SOLAFS=5;// AFS : jours dans la salle de bain quand le sol souple amianté
 const keepP1=id=>{const r=rdvOf(id,'P1');return r.st==='confirme'||r.st==='propose'};
 const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
 // intervention 5 : sol souple sur sol amianté, 1 jour par logement sans réfection de SdB, AFS, après sa SdB de la tour
-function withP5(m){const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks.map(t=>t.phase==='P5'?{...t,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t.tour&&solOnly(z.id)).length}:t);
+function withP5(m){// code entreprise : GDR (et non GRD, comme dans le fichier planning)
+ const fx=e=>e==='GRD'?'GDR':e;if(m.tasks.some(t=>t.ent==='GRD')||(m.tpl||[]).some(t=>t.ent==='GRD')||Object.keys(m.pal||{}).some(k=>k.endsWith('|GRD'))){m={...m,tasks:m.tasks.map(t=>({...t,ent:fx(t.ent)})),tpl:(m.tpl||[]).map(t=>({...t,ent:fx(t.ent)})),pal:Object.fromEntries(Object.entries(m.pal||{}).map(([k,v])=>[k.replace(/\|GRD$/,'|GDR'),v]))}}
+const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks.map(t=>t.phase==='P5'?{...t,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t.tour&&solOnly(z.id)).length}:t);
  if(!has){let n=Math.max(0,...m.tasks.map(t=>+t.n||0))+1;for(const tw of ['D','C','B','A']){const afs=m.tasks.find(t=>t.phase==='P2'&&t.ent==='AFS'&&t.tour===tw);if(!afs)continue;tasks.push({n:n++,label:'Sol souple amianté – Tour '+tw,ent:'AFS',tour:tw,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===tw&&solOnly(z.id)).length,jo:1,eq:1,imp:null,pred:afs.n,lien:'DD',dec:0,avct:0,phase:'P5',phaseName:'Phase 5 – Sol souple amianté'})}}
  const tpl=(m.tpl||[]).some(x=>x.phase==='P5')?m.tpl:[...(m.tpl||[]),{phase:'P5',label:'Sol souple sur sol amianté (recouvrement)',ent:'AFS',dur:1,par:1,lien:'',dec:0}];
  return {...m,tasks,tpl}}
-const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||PLAN0),off:p.off||[],order:p.order||{}}};
+const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||PLAN0),off:(p.off||[]).map(o=>o.ent==='GRD'?{...o,ent:'GDR'}:o),order:p.order||{}}};
 function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P1'?ids.filter(id=>!attrs(id).sdb||keepP1(id)):ph==='P2'?ids.filter(id=>attrs(id).sdb):ph==='P5'?ids.filter(solOnly):ids}
 function planIds(ph,t){const el=planEligible(ph,t),set=new Set(el),o=(planCfg().order[ph+'|'+t]||[]).filter(id=>set.has(id));return o.concat(el.filter(id=>!o.includes(id)))}
 function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const r=rdvOf(z.id,ph);if(r.st==='confirme'&&r.d)o[z.id]={d:r.d,pm:r.cr==='a'}}return o}
@@ -366,7 +368,7 @@ function vPlanningOld(){
   ${adm&&c.order[ph+'|'+t]?`<button class="btn" id="pordR" style="margin-top:8px">Revenir à l’ordre par numéro</button>`:''}`}}
  return `<div class="card">${head}${legend}${body}</div>`;
 }
-const ENTC={ENELAT:'#f2b400',GBE:'#1f6fd1',PLAQ:'#8c5a3c',AFS:'#2e9e5b',PSO:'#8e44ad',GRD:'#e0569b',GDR:'#e0569b',GBMP:'#e71d33',AMH:'#00838f',EMP:'#6d4c41',MIX:'#455a64'};
+const ENTC={ENELAT:'#f2b400',GBE:'#1f6fd1',PLAQ:'#8c5a3c',AFS:'#2e9e5b',PSO:'#8e44ad',GDR:'#e0569b',GBMP:'#e71d33',AMH:'#00838f',EMP:'#6d4c41',MIX:'#455a64'};
 const entC=e=>ENTC[e]||'#5f6b7a';const entTxt=e=>['#f2b400'].includes(entC(e))?'#111':'#fff';
 const monday=iso=>{const n=TP.isoToNum(iso),w=(new Date(n*86400000).getUTCDay()+6)%7;return TP.numToIso(n-w)};
 const isoWeek=iso=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+3-((d.getUTCDay()+6)%7));const y=new Date(Date.UTC(d.getUTCFullYear(),0,4));return 1+Math.round(((d-y)/86400000-3+((y.getUTCDay()+6)%7))/7)};
