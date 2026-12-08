@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v67</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v68</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=67"></script>
-<script src="lib/planning.js?v=67"></script>
+<script src="data.js?v=68"></script>
+<script src="lib/planning.js?v=68"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -472,7 +472,7 @@ function vPlanCad(){
  const c=planCfg(),adm=prof.role==='admin';const M=S.cadEd||c.model;const P=planComp();const comp=S.cadEd?(()=>{try{return TP.compute(M,c.off)}catch(e){return P.comp}})():P.comp;
  const ts=M.tasks.filter(t=>PH.includes(t.phase)&&t.tour);const num=(v,k,i,st)=>adm?`<input type="number" min="0" step="${st}" data-cad="${i}|${k}" value="${v==null?'':esc(v)}" style="width:74px">`:esc(v==null?'':String(v).replace('.',','));
  const row=t=>{const i=M.tasks.indexOf(t);const r=comp.res.get(t.n);const cad=(t.jo||1)/Math.max(1,t.eq||1);const sm=TP.simOf(M,t.phase);const n=planEligible(t.phase,t.tour).length;const pred=t.pred!=null?M.tasks.find(x=>x.n===t.pred):null;
-  return `<tr><td>${esc(PHN[t.phase]||t.phase)}</td><td>${esc(t.ent)}</td><td>${esc(t.tour)}</td><td>${num(t.qte,'qte',i,1)}${n!==t.qte?`<br><span class="tw">${n} dans l’outil</span>`:''}</td><td>${num(t.jo,'jo',i,0.1)}</td><td>${num(t.eq,'eq',i,0.1)}</td><td class="n"><b>${String(Math.round(cad*100)/100).replace('.',',')}</b>${sm>1?`<br><span class="tw">${sm} logts à la fois</span>`:''}</td><td class="n">${r?r.h:comp.dur(t)}</td><td>${pred?`après ${esc(pred.ent)} ${esc(pred.tour)} <span class="tw">(${t.lien}${t.dec?(t.dec>0?' +':' ')+t.dec+' j':''})</span>${adm?`<br>${num(t.dec,'dec',i,1)} <span class="tw">j de décalage</span>`:''}`:adm?`<input type="date" data-cad="${i}|imp" value="${t.imp!=null?TP.numToIso(t.imp):''}">`:(t.imp!=null?fdl({d:TP.numToIso(t.imp)}):'')}</td><td>${r?fdl({d:TP.numToIso(r.s)})+' → '+fdl({d:TP.numToIso(r.e)}):'—'}</td></tr>`};
+  return `<tr><td>${esc(PHN[t.phase]||t.phase)}</td><td>${esc(t.ent)}</td><td>${esc(t.tour)}</td><td>${num(t.qte,'qte',i,1)}${n!==t.qte?`<br><span class="tw">${n} dans l’outil</span>`:''}</td><td>${num(t.jo,'jo',i,0.1)}</td><td>${num(t.eq,'eq',i,0.1)}</td><td class="n"><b>${String(Math.round(cad*100)/100).replace('.',',')}</b>${sm>1?`<br><span class="tw">${sm} logts à la fois</span>`:''}</td><td class="n">${r?r.h:comp.dur(t)}</td><td>${pred&&adm?`<select class="f" data-cad="${i}|pred" style="width:auto;max-width:190px;padding:4px"><option value="">— date imposée —</option>${M.tasks.filter(q=>q!==t).map(q=>`<option value="${q.n}" ${q.n===t.pred?'selected':''}>${esc(q.ent+' '+q.tour+' · '+(PHN[q.phase]||q.phase))}</option>`).join('')}</select><br><select class="f" data-cad="${i}|lien" style="width:auto;padding:4px">${[['FD','après la fin'],['DD','après le début'],['FF','finit avec']].map(([k,l])=>`<option value="${k}" ${t.lien===k?'selected':''}>${l} (${k})</option>`).join('')}</select> ${num(t.dec,'dec',i,1)} <span class="tw">j</span>`:pred?`après ${esc(pred.ent)} ${esc(pred.tour)} <span class="tw">(${t.lien}${t.dec?(t.dec>0?' +':' ')+t.dec+' j':''})</span>`:adm?`<input type="date" data-cad="${i}|imp" value="${t.imp!=null?TP.numToIso(t.imp):''}"><br><select class="f" data-cad="${i}|pred" style="width:auto;max-width:190px;padding:4px"><option value="" selected>— date imposée —</option>${M.tasks.filter(q=>q!==t).map(q=>`<option value="${q.n}">${esc(q.ent+' '+q.tour+' · '+(PHN[q.phase]||q.phase))}</option>`).join('')}</select>`:(t.imp!=null?fdl({d:TP.numToIso(t.imp)}):'')}</td><td>${r?fdl({d:TP.numToIso(r.s)})+' → '+fdl({d:TP.numToIso(r.e)}):'—'}</td></tr>`};
  const tpl=(M.tpl||[]).map((x,i)=>`<tr><td>${esc(PHN[x.phase]||x.phase)}</td><td>${esc(x.label)}</td><td>${esc(x.ent)}</td><td class="tw">${['D','C','B','A'].map(t=>{const tk=M.tasks.find(k=>k.phase===x.phase&&k.tour===t&&k.ent===x.ent);return tk?t+' '+String(tk.jo||x.dur).replace('.',','):''}).filter(Boolean).join(' · ')||String(x.dur).replace('.',',')}</td><td>${i&&(M.tpl[i-1]||{}).phase===x.phase?(adm?`<select class="f" data-tpl="${i}|lien" style="width:auto"><option value="DD" ${x.lien!=='FD'?'selected':''}>en même temps que l’étape précédente</option><option value="FD" ${x.lien==='FD'?'selected':''}>après la fin de l’étape précédente</option></select> + ${`<input type="number" step="0.5" data-tpl="${i}|dec" value="${esc(x.dec)}" style="width:60px">`} j`:(x.lien==='FD'?'après la fin':'en même temps')+(x.dec?' + '+x.dec+' j':'')):'début de l’intervention'}</td></tr>`).join('');
  return `<details class="card" style="margin-top:14px" ${S.cadEd||S.cadOpen?'open':''}><summary><b>Cadences et durées</b> <span class="tw">· comment les dates sont calculées</span></summary>
  <div class="amw" style="margin:10px 0">
@@ -1011,7 +1011,7 @@ document.addEventListener('change',async e=>{const el=e.target;
  if(el.id==='aMen'){const v=Math.max(1,Math.min(12,parseInt(el.value)||1));saveAttrs(S.open,{men:v});return}
  if(el.id==='aAm'){saveAttrs(S.open,{am:el.value});return}
  if(el.dataset.sim){if(!S.cadEd)S.cadEd=JSON.parse(JSON.stringify(planCfg().model));S.cadEd.sim={...(S.cadEd.sim||{}),[el.dataset.sim]:Math.max(1,Math.round(+el.value||1))};render();return}
- if(el.dataset.cad){if(!S.cadEd)S.cadEd=JSON.parse(JSON.stringify(planCfg().model));const [i,k]=el.dataset.cad.split('|');const t=S.cadEd.tasks[+i];if(k==='imp')t.imp=el.value?TP.isoToNum(el.value):null;else t[k]=el.value===''?null:Math.max(0,+el.value);render();return}
+ if(el.dataset.cad){if(!S.cadEd)S.cadEd=JSON.parse(JSON.stringify(planCfg().model));const [i,k]=el.dataset.cad.split('|');const t=S.cadEd.tasks[+i];if(k==='imp')t.imp=el.value?TP.isoToNum(el.value):null;else if(k==='lien')t.lien=el.value;else if(k==='pred'){if(el.value){t.pred=+el.value;if(!t.lien)t.lien='FD';if(t.dec==null)t.dec=0}else{const r=planComp().comp.res.get(t.n);t.pred=null;t.imp=r?r.s:null}}else t[k]=el.value===''?null:Math.max(0,+el.value);render();return}
  if(el.dataset.tpl){if(!S.cadEd)S.cadEd=JSON.parse(JSON.stringify(planCfg().model));const [i,k]=el.dataset.tpl.split('|');const x=S.cadEd.tpl[+i];x[k]=k==='lien'?el.value:Math.max(k==='dur'?0.5:0,+el.value||0);render();return}
  if(el.id==='plPdfP'){S.plP=el.value;return}
  if(el.id==='rvPer'){S.rvPer=el.value;render();return}
