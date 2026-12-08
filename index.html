@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v61</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v62</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=61"></script>
-<script src="lib/planning.js?v=61"></script>
+<script src="data.js?v=62"></script>
+<script src="lib/planning.js?v=62"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -585,12 +585,13 @@ function vHist(){
 const phL=a=>{const del=new Set((S.cfg&&S.cfg.phDel)||[]);return (a||[]).filter(p=>!del.has(p))};
 function vPhotos(){
  const adm=prof.role==='admin';const T=S.gT||'',E=S.gE||'',Lo=S.gL||'';
- const all=[];for(const h of allHist()){if(!Z[h.id]||isSig(h))continue;for(const p of phL(h.ph))all.push({p,h})}
+ const all=[];const mineP=prof.role==='saisie',myP=h=>{const t=tOf(h.id,h.task);return t&&(prof.lots.includes(t.lot)||(prof.taches||[]).includes(t.id))};
+ for(const h of allHist()){if(!Z[h.id]||isSig(h)||(mineP&&!myP(h)))continue;for(const p of phL(h.ph))all.push({p,h})}
  const ents=[...new Set(all.map(x=>who(x.h)))].sort();
  const list=all.filter(({h})=>(!T||Z[h.id].tower===T)&&(!E||who(h)===E)&&(!Lo||(tOf(h.id,h.task)||{}).lot===Lo));
  const n=S.gN||60;
  const card=({p,h})=>{const t=tOf(h.id,h.task);return `<figure class="gph"><img src="${esc(phSrc(p))}" alt="Photo ${esc(h.id)}" data-lb="${esc(p)}" loading="lazy"><figcaption><b>${esc(Z[h.id].kind==='LOG'?h.id:Z[h.id].name)}</b> · ${esc(t?t.lot+' '+t.label:h.task)}<br><span class="tw">${esc(who(h))} · ${fmtD(h.at)}</span>${adm?`<br><button class="btn rvb ${S.phConf===p?'on':''}" data-phdel="${esc(p)}" style="${S.phConf===p?'background:#b3001b;border-color:#b3001b;color:#fff':''}">${S.phConf===p?'Confirmer la suppression':'Supprimer'}</button>`:''}</figcaption></figure>`};
- return `<div class="card"><h2>Photos des entreprises</h2>
+ return `<div class="card"><h2>${prof.role==='saisie'?'Vos photos':'Photos des entreprises'}</h2>
  <div class="bar"><select id="gT" class="f" style="width:auto"><option value="">Toutes les tours</option>${Object.keys(TOW).map(t=>`<option value="${t}" ${T===t?'selected':''}>Tour ${t}</option>`).join('')}</select>
  <select id="gE" class="f" style="width:auto"><option value="">Toutes les entreprises</option>${ents.map(e=>`<option ${E===e?'selected':''}>${esc(e)}</option>`).join('')}</select>
  <select id="gL" class="f" style="width:auto"><option value="">Tous les lots</option>${LOTK.map(l=>`<option value="${l}" ${Lo===l?'selected':''}>${l} · ${esc(LOTS[l]||'')}</option>`).join('')}</select></div>
