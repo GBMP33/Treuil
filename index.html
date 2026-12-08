@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v65</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v66</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=65"></script>
-<script src="lib/planning.js?v=65"></script>
+<script src="data.js?v=66"></script>
+<script src="lib/planning.js?v=66"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -162,7 +162,7 @@ const AMC={sols:'Sols (dalles, lino, colles, ragréage)',murs:'Enduits plâtre m
 const T=(id,lot,label,mode,w,am=[],so=false)=>({id,lot,label,mode,w,am,so});
 const TPL={
  LOG:[T('L1','06','Menuiseries extérieures (dépose + pose)','count',5,['murs']),T('L2','01','Carottage façade cuisine','bin',1,['murs']),T('L3','13A','Chaudière → module thermique (MTA)','pct',5,['murs','plafond']),T('L4','13A','Ventilation (bouches, gaines, obturation)','pct',2,['murs','plafond','faience']),T('L5','13B','Robinetterie','pct',1),T('L7','12','Mise en conformité électrique','pct',3,['murs','plafond','faience']),T('L8','12','Attestation Consuel','bin',1),T('L9','08','Coffrages réseau chauffage cuisine','pct',1,['murs','plafond']),T('L10','08','Détalonnage des portes','bin',.5),T('L11','08','Porte palière (remplacement / ferme-porte)','bin',1),
-  T('SA1','10','Sol souple sur sol amianté (recouvrement)','pct',1,['sols'],true),T('SB8','09','SdB · placo','pct',.5,['murs','plafond'],true),T('SB1','10','SdB · faïence','pct',.5,['faience','murs'],true),T('SB9','10','SdB · sol souple + seuil','pct',.5,['sols'],true),T('SB2','11','SdB · peinture murs','pct',.5,['murs'],true),T('SB3','10','SdB · plinthes','bin',.25,['sols'],true),T('SB4','13B','SdB · bac de douche','bin',.75,['sols','faience'],true),T('SB5','13B','SdB · paroi de douche','bin',.5,['faience'],true),T('SB6','13B','SdB · lavabo et mitigeur lavabo','bin',.25,['faience'],true),T('SB7','13B','SdB · mitigeur douche','bin',.25,['faience'],true)],
+  T('SA1','10','Sol souple sur sol amianté (recouvrement)','pct',1,['sols'],true),T('SB8','09','SdB · placo','pct',.5,['murs','plafond'],true),T('SB1','10','SdB · faïence','pct',.5,['faience','murs'],true),T('SB9','10','SdB · sol souple + seuil','pct',.5,['sols'],true),T('SB2','11','SdB · peinture murs','pct',.5,['murs'],true),T('SB4','13B','SdB · bac de douche','bin',.75,['sols','faience'],true),T('SB5','13B','SdB · paroi de douche','bin',.5,['faience'],true),T('SB6','13B','SdB · lavabo et mitigeur lavabo','bin',.25,['faience'],true),T('SB7','13B','SdB · mitigeur douche','bin',.25,['faience'],true)],
  PAL:[T('P1','09','Faux plafond acoustique palier','pct',1),T('P2','11','Peinture palier','pct',1),T('P3','12','Éclairage palier','pct',1)],
  HALL:[T('H1','06','Ensemble porte vitrée du hall','pct',2),T('H2','10','Revêtement de sol du hall','pct',1,['faience']),T('H3','11','Peinture du hall','pct',1,['faience']),T('H4','12','Éclairage, interphonie, contrôle d’accès','pct',2,['faience']),T('H5','08','Tableaux d’affichage','bin',.5)],
  ESC:[T('E1','10','Contremarches et nez de marche contrastés','pct',1),T('E2','11','Peinture cage d’escalier','pct',1),T('E3','12','Éclairage cage d’escalier','pct',1)],
@@ -736,11 +736,11 @@ function vReg(){
 /* ---------- Fiche ---------- */
 function openZone(id){S.sel=id;S.open=id;S.edit=null;S.draft=null;S.igOpen=new Set();$('#sheet').classList.add('open');render();const h=(doc(id).h||[]).map(x=>x.by);names(h)}
 function closeSheet(){S.open=null;S.sel=null;$('#sheet').classList.remove('open');render()}
-let INTER=[{n:'Intervention 1 · Remise en conformité électrique',t:['L7','L8']},{n:'Intervention 2 · Réfection de la salle de bain',t:['SB8','SB1','SB9','SB3','SB2','SB4','SB5','SB6','SB7']},{n:'Intervention 3 · Porte palière et menuiseries extérieures',t:['L11','L1']},{n:'Intervention 4 · Pose du MTA (chauffage, ventilation, robinetterie)',t:['L2','L3','L4','L9','L10','L5']},{n:'Intervention 5 · Sol souple sur sol amianté',t:['SA1']}];
+let INTER=[{n:'Intervention 1 · Remise en conformité électrique',t:['L7','L8']},{n:'Intervention 2 · Réfection de la salle de bain',t:['SB8','SB1','SB9','SB2','SB4','SB5','SB6','SB7']},{n:'Intervention 3 · Porte palière et menuiseries extérieures',t:['L11','L1']},{n:'Intervention 4 · Pose du MTA (chauffage, ventilation, robinetterie)',t:['L2','L3','L4','L9','L10','L5']},{n:'Intervention 5 · Sol souple sur sol amianté',t:['SA1']}];
 const INTER0=JSON.parse(JSON.stringify(INTER)),LOG0=JSON.parse(JSON.stringify(TPL.LOG));
 const NEWT=['SA1'];
 function applyTaskConfig(){const c=S.cfg||{};let ts=Array.isArray(c.logTasks)&&c.logTasks.length?c.logTasks:LOG0;let it=Array.isArray(c.inter)&&c.inter.length?c.inter:INTER0;
- ts=ts.filter(t=>t.id!=='SB0');it=it.map(g=>({...g,t:(g.t||[]).filter(k=>k!=='SB0')}));// SB0 retirée : l'intervention 1 est faite la veille de la SdB
+ const REMT=['SB0','SB3'];ts=ts.filter(t=>!REMT.includes(t.id));it=it.map(g=>({...g,t:(g.t||[]).filter(k=>!REMT.includes(k))}));// tâches retirées (SB3 plinthes : 08/12/2026)// SB0 retirée : l'intervention 1 est faite la veille de la SdB
  // nouvelles tâches livrées avec l'outil : ajoutées aux configurations existantes, sauf si l'administrateur les a supprimées
  for(const nid of NEWT){if(ts.some(t=>t.id===nid)||(c.delT||[]).includes(nid))continue;ts=ts.concat(LOG0.filter(t=>t.id===nid));if(!it.some(g=>(g.t||[]).includes(nid))){const g0=INTER0.findIndex(g=>g.t.includes(nid));const name=INTER0[g0].n;const gi=it.findIndex(g=>String(g.n).split(' · ')[0]===name.split(' · ')[0]);if(gi>=0){const tt=[...it[gi].t];const at=INTER0[g0].t.indexOf(nid);tt.splice(Math.min(at,tt.length),0,nid);it=it.map((g,i)=>i===gi?{...g,t:tt}:g)}else it=it.concat([{n:name,t:[nid]}])}}
  TPL.LOG=ts.map(t=>({id:String(t.id),lot:String(t.lot),label:String(t.label),mode:['pct','bin','count'].includes(t.mode)?t.mode:'pct',w:Math.max(0,+t.w||0),am:Array.isArray(t.am)?t.am.map(String):[],so:!!(t.sdb||t.cond),sdb:!!t.sdb,cond:t.cond?String(t.cond):(t.id==='SA1'?'solAm':'')}));
