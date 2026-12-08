@@ -51,6 +51,7 @@ main{padding:14px max(3vw,12px) 80px;max-width:1300px;margin:0 auto}
 .plan polygon.dim{fill-opacity:.12}
 .plan text{font:700 .028px Arial;pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:.006}
 .plan text.pc{font-size:.04px}
+.leg2{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;font-size:13px;color:var(--mute)}.leg2 li{display:flex;align-items:center;gap:7px;line-height:1.25}.leg2 i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0003;flex:none}.leg2 .sdbleg,.leg2 .solleg{flex:none}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #0003}
 .big{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1}
@@ -131,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v78</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v79</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -297,14 +298,16 @@ function vPlan(){
   icons.push(ic);
   return `<polygon data-id="${id}" class="${S.sel===id?'sel':''} ${dim?'dim':''}" points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col(r.p,r.nr,r.n)}"><title>${esc(z.name)} · ${pct(r.p)}</title></polygon><text x="${cx.toFixed(3)}" y="${(cy+.005).toFixed(3)}">${lab}</text><text x="${cx.toFixed(3)}" y="${(cy+.05).toFixed(3)}" class="pc">${r.nr===r.n&&r.n?'—':pct(r.p)}</text>`}).join('');
  const solL=ids.filter(id=>SOLP[id]&&attrs(id).solAm);
- const sdbL=S.fSdb===false?[]:ids.filter(id=>Z[id].kind==='LOG').map(id=>({id,e:sdbAff(id)})).filter(x=>x.e);
+ const sdbL=ids.filter(id=>Z[id].kind==='LOG').map(id=>({id,e:sdbAff(id)})).filter(x=>x.e);
  const list=ids.map(id=>{const r=agg([id]);return `<div class="row"><a href="#plan" data-z="${id}">${esc(Z[id].kind==='LOG'?id+' · '+Z[id].info.typo:Z[id].name.split(' tour')[0])}</a><div class="meter"><i style="width:${r.p*100}%;background:${col(r.p,0,0)}"></i></div><b>${pct(r.p)}</b></div><div class="tw" style="margin:-4px 0 4px">${r.nr} tâche(s) non relevée(s) sur ${r.n}</div>`}).join('');
  return `<div class="bar"><div class="seg" role="group" aria-label="Tour">${Object.keys(TOW).map(x=>`<button class="chip" data-t="${x}" aria-pressed="${x===t}">Tour ${x}</button>`).join('')}</div>
  <div class="seg" role="group" aria-label="Filtres"><button class="chip am" id="fAm" aria-pressed="${S.fAm}">⚠ Amiante</button><button class="chip" id="fNr" aria-pressed="${S.fNr}">Non relevés</button><button class="chip" id="zm" aria-pressed="${S.zoom}">Zoom</button></div></div>
  <div class="bar seg" role="group" aria-label="Niveau">${lvlList(t).map(i=>`<button class="chip" data-l="${i}" aria-pressed="${i===n}">${niv(i)}</button>`).join('')}</div>
  <div class="layout"><div><div class="plan ${S.zoom?'zoom':''}"><div class="inner"><img src="${img}" alt="Plan ${niv(n)} tour ${t}"><svg viewBox="0 0 1 ${R.toFixed(4)}"><defs><pattern id="solpat" width=".012" height=".012" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".012" height=".012" fill="rgba(231,29,51,.28)"/><rect width=".004" height=".012" fill="rgba(231,29,51,.75)"/></pattern></defs>${polys}${sdbL.map(({id,e})=>{const [x0,y0,x1,y1]=sdbBox(id);return `<g class="solr"><title>${id} · ${e==='afaire'?'réfection SDB':e==='renovee'?'salle de bain déjà rénovée':'salle de bain en attente de l’état des lieux'}</title><rect x="${x0}" y="${(y0*R).toFixed(4)}" width="${(x1-x0).toFixed(4)}" height="${((y1-y0)*R).toFixed(4)}" fill="${SDBA[e].f}" stroke="${SDBA[e].s}" stroke-width=".004" ${SDBA[e].d?'stroke-dasharray=".012 .008"':''}/><text x="${((x0+x1)/2).toFixed(4)}" y="${(((y0+y1)/2)*R+.012).toFixed(4)}" class="sdbt" style="fill:${SDBA[e].t};stroke:${SDBA[e].t==='#fff'?SDBA[e].s:'#fff'}">${SDBA[e].l}</text></g>`}).join('')}${solL.map(id=>`<g class="solr"><title>${id} · sol souple à poser · ${esc(SOLP[id].r.join(', '))}</title>${SOLP[id].s.map(b=>`<rect x="${b[0]}" y="${(b[1]*R).toFixed(4)}" width="${(b[2]-b[0]+.0008).toFixed(4)}" height="${((b[3]-b[1])*R+.0008).toFixed(4)}" fill="url(#solpat)"/>`).join('')}</g>`).join('')}<g class="solr">${icons.join('')}</g></svg></div></div>
- <div class="legend"><span><i style="background:var(--nr)"></i>Non relevé</span><span><i style="background:${col(0,0,0)}"></i>0 %</span><span><i style="background:${col(.5,0,0)}"></i>50 %</span><span><i style="background:${col(.99,0,0)}"></i>99 %</span><span><i style="background:${col(1,0,0)}"></i>100 %</span><span>${amBadge('S')} sol</span><span>${amBadge('V')} paroi verticale</span><span>${amBadge('P')} plafond</span><span>? amiante à vérifier</span></div>
- ${(()=>{const all=Object.values(Z).filter(z=>z.kind==='LOG');const nA=all.filter(z=>sdbAff(z.id)==='afaire').length,nE=all.filter(z=>sdbAff(z.id)==='edl').length,nR=all.filter(z=>sdbAff(z.id)==='renovee').length;return `<p class="tw" style="margin-top:6px"><button class="chip" id="fSdb" aria-pressed="${S.fSdb!==false}">Salles de bain</button> <span class="sdbleg a"></span> Réfection SDB (${nA} au total) · <span class="sdbleg e"></span> SDB à rénover ? (état des lieux attendu, ${nE}) · <span class="sdbleg r"></span> SdB déjà rénovée (${nR})</p>`})()}${solL.length?`<p class="tw" style="margin-top:6px"><span class="solleg"></span> <b>Sol souple à poser</b> (carnet de repérage des sols amiantés détériorés) : ${solL.map(id=>`${id} ${esc(SOLP[id].r.join(', '))}`).join(' · ')}</p>`:''}</div>
+ ${(()=>{const all=Object.values(Z).filter(z=>z.kind==='LOG');const nA=all.filter(z=>sdbAff(z.id)==='afaire').length,nE=all.filter(z=>sdbAff(z.id)==='edl').length,nR=all.filter(z=>sdbAff(z.id)==='renovee').length;
+  return `<ul class="leg2"><li><i style="background:var(--nr)"></i>Non relevé</li><li><i style="width:54px;background:linear-gradient(90deg,${col(0,0,0)},${col(.5,0,0)},${col(.99,0,0)},${col(1,0,0)})"></i>Avancement 0 → 100 %</li>
+  <li><span class="sdbleg a"></span>Réfection SDB (${nA})</li><li><span class="sdbleg e"></span>SDB à rénover ? · état des lieux attendu (${nE})</li><li><span class="sdbleg r"></span>SdB déjà rénovée (${nR})</li><li><span class="solleg"></span>Sol souple à poser (sol amianté)</li>
+  <li>${amBadge('S')} Amiante au sol</li><li>${amBadge('V')} Amiante en paroi</li><li>${amBadge('P')} Amiante au plafond</li><li><b style="width:18px;text-align:center">?</b> Amiante à vérifier</li></ul>${solL.length?`<p class="tw" style="margin-top:6px"><b>Sol souple à cet étage :</b> ${solL.map(id=>`${id} (${esc(SOLP[id].r.join(', '))})`).join(' · ')}</p>`:''}`})()}</div>
  <div class="card"><div class="mute">Tour ${t} · ${niv(n)}</div><div class="big">${pct(a.p)}</div><div class="mute" style="margin-bottom:10px">${a.nr} tâches non relevées sur ${a.n}</div><div class="rows">${list}</div></div></div>`;
 }
 let LOGLOTS=[];
@@ -368,8 +371,8 @@ function planComp(){const c=planCfg();const TD=todayIso();const pins={};for(cons
    else{// 2e jour d'AFS dans les SdB de l'escalier (2 demi-journées), à partir de la SdB qui précède ce logement
     const bef=ref?ref.list.filter(y=>num(y.id)<num(x.id)).sort((p,q)=>num(p.id)-num(q.id)).pop():null;const bst=bef&&bef.steps.find(q=>q.ent==='AFS');const refH=bst?hOf(bst.s)-(bst.s.pm?1:0)+2:-1;
     let k0=slots.findIndex(sl=>sl.h>=refH);if(k0<0)k0=slots.length;let left=n;
-    while(left>0){while(k0<slots.length&&(slots[k0].cap<=0||(left>=2&&slots[k0].cap<2&&slots.slice(k0+1).some(z=>z.cap>=2))))k0++;
-     if(k0<slots.length){const k=Math.min(slots[k0].cap,left);slots[k0].cap-=k;days.push([slots[k0].h,k]);left-=k;k0++}else{if(lastH==null)lastH=hOf(x.s)-2;lastH+=2;const k=Math.min(2,left);days.push([lastH,k]);left-=k}}}
+    while(left>0){while(k0<slots.length&&(slots[k0].cap<=0||days.some(d=>d[0]===slots[k0].h)||(left>=2&&slots[k0].cap<2&&slots.slice(k0+1).some(z=>z.cap>=2&&!days.some(d=>d[0]===z.h)))))k0++;
+     if(k0<slots.length){const k=Math.min(slots[k0].cap,left);slots[k0].cap-=k;days.push([slots[k0].h,k]);left-=k;k0++}else{if(lastH==null)lastH=hOf(x.s)-2;lastH+=2;while(days.some(d=>d[0]===lastH))lastH+=2;const k=Math.min(2,left);days.push([lastH,k]);left-=k}}}
    days.sort((a,b)=>a[0]-b[0]);const h0=days[0][0],h1=days[days.length-1][0]+1;const s0=half(h0),e0=half(h1);let ri=0;
    const steps=days.flatMap(([h,k])=>Array.from({length:k},()=>({label:'Sol souple amianté · '+rooms[ri++]+' (½ j)',ent:'AFS',s:half(h),e:half(h+1)})));
    out[x.id]={...x,h0,s:s0,e:e0,follow:true,steps};byLog[x.id].P5=out[x.id]}
