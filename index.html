@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v71</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v72</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -558,17 +558,17 @@ const tOf=(id,tid)=>/^SIG\d$/.test(tid||'')?{id:tid,lot:'SIG',label:'Signature d
 // ---- signature du locataire en fin d'intervention
 const isSig=h=>/^SIG\d$/.test(h.task||'');
 function sigInfo(id,gi,ts){const ph=PH[gi];const x=ph?(planComp().byLog[id]||{})[ph]:null;let last=null;if(x)for(const st of x.steps)if(!last||(st.e.d+(st.e.pm?1:0))>(last.e.d+(last.e.pm?1:0)))last=st;
- const lots=[...new Set(ts.map(t=>t.lot))];const mine=prof.role==='admin'?['SIG']:prof.role==='saisie'?lots.filter(l=>prof.lots.includes(l)).concat(ts.filter(t=>(prof.taches||[]).includes(t.id)).map(t=>t.lot)):[];
+ const lots=[...new Set(ts.map(t=>t.lot))];const mine=prof.role==='admin'?['SIG']:[];// signature recueillie par GBMP uniquement (08/12/2026)
  const sig=(doc(id).t||{})['SIG'+(gi+1)];return {last:last&&last.ent,lot:mine[0]||null,can:!!mine.length&&S.canWrite,sig}}
 function sigBlock(id,gi,ts){const I=sigInfo(id,gi,ts),g=I.sig;
- if(g&&g.st==='v')return `<div class="sigb ok"><b>${+g.v?'✍ Intervention validée par le locataire':'⚠ Signature non obtenue'}</b> · ${fmtD(g.at)} · ${esc(who(g))}${g.c&&(prof.role!=='saisie'||I.can)?`<br>Commentaire : « ${esc(g.c)} »`:''}${+g.v&&g.ph&&g.ph[0]&&(prof.role!=='saisie'||I.can)?`<br><img class="sigimg" src="${esc(phSrc(g.ph[0]))}" alt="Signature du locataire">`:''}${I.can?`<br><button class="btn rvb" data-sig="${id}|${gi}">${+g.v?'Refaire signer':'Faire signer le locataire'}</button>`:''}</div>`;
- return `<div class="sigb"><b>Validation par le locataire</b> · en fin d’intervention${I.last?`, par <b>${esc(I.last)}</b> (dernière entreprise au planning)`:''}.${I.can?`<br><button class="btn pri" data-sig="${id}|${gi}">✍ Faire signer le locataire</button>`:'<br><span class="tw">Signature non encore recueillie.</span>'}</div>`}
-function openSig(id,gi){const g=INTER[gi];const I=sigInfo(id,gi,g.t.map(k=>tOf(id,k)).filter(Boolean));if(!I.can){toast('Signature réservée aux entreprises de cette intervention.');return}
+ if(g&&g.st==='v')return `<div class="sigb ok"><b>${+g.v?'✍ Intervention validée par le locataire':'⚠ Signature non obtenue'}</b> · ${fmtD(g.at)} · ${esc(who(g))}${g.c&&(prof.role!=='saisie'||I.can)?`<br>Note du locataire : « ${esc(g.c)} »`:''}${+g.v&&g.ph&&g.ph[0]&&(prof.role!=='saisie'||I.can)?`<br><img class="sigimg" src="${esc(phSrc(g.ph[0]))}" alt="Signature du locataire">`:''}${I.can?`<br><button class="btn rvb" data-sig="${id}|${gi}">${+g.v?'Refaire signer':'Faire signer le locataire'}</button>`:''}</div>`;
+ return `<div class="sigb"><b>Validation par le locataire</b> · en fin d’intervention, recueillie par GBMP avec la note du locataire.${I.can?`<br><button class="btn pri" data-sig="${id}|${gi}">✍ Faire signer le locataire</button>`:'<br><span class="tw">Signature non encore recueillie.</span>'}</div>`}
+function openSig(id,gi){const g=INTER[gi];const I=sigInfo(id,gi,g.t.map(k=>tOf(id,k)).filter(Boolean));if(!I.can){toast('La signature du locataire est recueillie par GBMP.');return}
  const old=document.getElementById('sigM');if(old)old.remove();const el=document.createElement('div');el.id='sigM';el.className='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
  el.innerHTML=`<div class="card" style="max-width:560px;width:100%;max-height:96vh;overflow:auto"><h2>Fin d’intervention · ${esc(id)}</h2><p><b>${esc(g.n)}</b></p><p>Le locataire du logement ${esc(id)} atteste que l’intervention est terminée.</p>
  <div style="position:relative"><canvas id="sigPad" style="width:100%;height:200px;border:2px dashed #888;border-radius:8px;background:#fff;touch-action:none;display:block"></canvas><span class="tw" style="position:absolute;left:10px;bottom:6px;pointer-events:none">Signature du locataire</span></div>
  <div class="btns" style="margin-top:6px"><button class="btn" id="sigClr">Effacer</button></div>
- <label>Commentaire du locataire (facultatif)<textarea id="sigC" rows="3" placeholder="Remarques, réserves…"></textarea></label>
+ <label>Note du locataire (facultatif)<textarea id="sigC" rows="3" placeholder="Remarques, réserves…"></textarea></label>
  <div class="btns" style="margin-top:8px"><button class="btn pri" id="sigOk" disabled>Valider la signature</button><button class="btn" id="sigNo">Locataire absent ou refus de signer</button><button class="btn" id="sigX">Annuler</button></div><p class="note" id="sigMsg"></p></div>`;
  document.body.appendChild(el);const cv=el.querySelector('#sigPad'),dpr=window.devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;const g2=cv.getContext('2d');g2.scale(dpr,dpr);g2.lineWidth=2.5;g2.lineCap='round';g2.lineJoin='round';g2.strokeStyle='#111';
  let drawing=false,inked=false,lastP=null;const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
@@ -894,7 +894,7 @@ async function exDetail(pdf,logs,L,LT,logo,today,msg){
     cells.forEach((c,i)=>{if(i===2){pdf.setFont('helvetica','bold');pdf.setTextColor(...(s.st==='nr'?[150,150,150]:ok?[46,158,91]:[200,120,0]))}pdf.text(c,C[i][0]+1,y);pdf.setFont('helvetica','normal');pdf.setTextColor(20)});
     pdf.setDrawColor(220);pdf.setLineWidth(.2);pdf.line(M,y+h-3.2,PW-M,y+h-3.2);y+=h}
    y+=1.5;
-   if(g.sg){const sg=g.sg,si=+sg.v&&sg.ph&&sg.ph[0]&&img[sg.ph[0]];const lines=pdf.splitTextToSize(pdfTx(sg.c?`Commentaire du locataire : « ${sg.c} »`:'Aucun commentaire du locataire.'),si?190:PW-2*M-4);
+   if(g.sg){const sg=g.sg,si=+sg.v&&sg.ph&&sg.ph[0]&&img[sg.ph[0]];const lines=pdf.splitTextToSize(pdfTx(sg.c?`Note du locataire : « ${sg.c} »`:'Aucune note du locataire.'),si?190:PW-2*M-4);
     const h=Math.max(si?30:0,10+lines.length*3.6);need(h+2);pdf.setDrawColor(+sg.v?46:200,+sg.v?158:120,+sg.v?91:0);pdf.setLineWidth(.4);pdf.rect(M,y-3.5,PW-2*M,h,'S');
     pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text(pdfTx(+sg.v?`Intervention validée par le locataire · ${fmtD(sg.at)} · recueillie par ${who(sg)}`:`Signature non obtenue (locataire absent ou refus) · ${fmtD(sg.at)} · ${who(sg)}`),M+2,y+1);
     pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);pdf.text(lines,M+2,y+6);
