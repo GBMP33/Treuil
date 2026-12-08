@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v60</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v61</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=60"></script>
-<script src="lib/planning.js?v=60"></script>
+<script src="data.js?v=61"></script>
+<script src="lib/planning.js?v=61"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -305,7 +305,7 @@ function vPlan(){
  <div class="bar seg" role="group" aria-label="Niveau">${lvlList(t).map(i=>`<button class="chip" data-l="${i}" aria-pressed="${i===n}">${niv(i)}</button>`).join('')}</div>
  <div class="layout"><div><div class="plan ${S.zoom?'zoom':''}"><div class="inner"><img src="${img}" alt="Plan ${niv(n)} tour ${t}"><svg viewBox="0 0 1 ${R.toFixed(4)}"><defs><pattern id="solpat" width=".012" height=".012" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".012" height=".012" fill="rgba(231,29,51,.28)"/><rect width=".004" height=".012" fill="rgba(231,29,51,.75)"/></pattern></defs>${polys}${sdbL.map(({id,e})=>{const [x0,y0,x1,y1]=sdbBox(id);return `<g class="solr"><title>${id} · ${e==='afaire'?'réfection SDB':e==='renovee'?'salle de bain déjà rénovée':'salle de bain en attente de l’état des lieux'}</title><rect x="${x0}" y="${(y0*R).toFixed(4)}" width="${(x1-x0).toFixed(4)}" height="${((y1-y0)*R).toFixed(4)}" fill="${SDBA[e].f}" stroke="${SDBA[e].s}" stroke-width=".004" ${SDBA[e].d?'stroke-dasharray=".012 .008"':''}/><text x="${((x0+x1)/2).toFixed(4)}" y="${(((y0+y1)/2)*R+.012).toFixed(4)}" class="sdbt" style="fill:${SDBA[e].t};stroke:${SDBA[e].t==='#fff'?SDBA[e].s:'#fff'}">${SDBA[e].l}</text></g>`}).join('')}${solL.map(id=>`<g class="solr"><title>${id} · sol souple à poser · ${esc(SOLP[id].r.join(', '))}</title>${SOLP[id].s.map(b=>`<rect x="${b[0]}" y="${(b[1]*R).toFixed(4)}" width="${(b[2]-b[0]+.0008).toFixed(4)}" height="${((b[3]-b[1])*R+.0008).toFixed(4)}" fill="url(#solpat)"/>`).join('')}</g>`).join('')}<g class="solr">${icons.join('')}</g></svg></div></div>
  <div class="legend"><span><i style="background:var(--nr)"></i>Non relevé</span><span><i style="background:${col(0,0,0)}"></i>0 %</span><span><i style="background:${col(.5,0,0)}"></i>50 %</span><span><i style="background:${col(.99,0,0)}"></i>99 %</span><span><i style="background:${col(1,0,0)}"></i>100 %</span><span>${amBadge('S')} sol</span><span>${amBadge('V')} paroi verticale</span><span>${amBadge('P')} plafond</span><span>? amiante à vérifier</span></div>
- ${(()=>{const all=Object.values(Z).filter(z=>z.kind==='LOG');const nA=all.filter(z=>sdbAff(z.id)==='afaire').length,nE=all.filter(z=>sdbAff(z.id)==='edl').length,nR=all.filter(z=>sdbAff(z.id)==='renovee').length;return `<p class="tw" style="margin-top:6px"><button class="chip" id="fSdb" aria-pressed="${S.fSdb!==false}">Salles de bain</button> <span class="sdbleg a"></span> Réfection SDB (${nA} au total) · <span class="sdbleg e"></span> SdB en attente de l’état des lieux (${nE}) · <span class="sdbleg r"></span> SdB déjà rénovée (${nR})</p>`})()}${solL.length?`<p class="tw" style="margin-top:6px"><span class="solleg"></span> <b>Sol souple à poser</b> (carnet de repérage des sols amiantés détériorés) : ${solL.map(id=>`${id} ${esc(SOLP[id].r.join(', '))}`).join(' · ')}</p>`:''}
+ ${(()=>{const all=Object.values(Z).filter(z=>z.kind==='LOG');const nA=all.filter(z=>sdbAff(z.id)==='afaire').length,nE=all.filter(z=>sdbAff(z.id)==='edl').length,nR=all.filter(z=>sdbAff(z.id)==='renovee').length;return `<p class="tw" style="margin-top:6px"><button class="chip" id="fSdb" aria-pressed="${S.fSdb!==false}">Salles de bain</button> <span class="sdbleg a"></span> Réfection SDB (${nA} au total) · <span class="sdbleg e"></span> SDB à rénover ? (état des lieux attendu, ${nE}) · <span class="sdbleg r"></span> SdB déjà rénovée (${nR})</p>`})()}${solL.length?`<p class="tw" style="margin-top:6px"><span class="solleg"></span> <b>Sol souple à poser</b> (carnet de repérage des sols amiantés détériorés) : ${solL.map(id=>`${id} ${esc(SOLP[id].r.join(', '))}`).join(' · ')}</p>`:''}
  <h3 style="margin-top:14px">Parties communes de la tour ${t}</h3><div class="tz">${tz}</div></div>
  <div class="card"><div class="mute">Tour ${t} · ${niv(n)}</div><div class="big">${pct(a.p)}</div><div class="mute" style="margin-bottom:10px">${a.nr} tâches non relevées sur ${a.n}</div><div class="rows">${list}</div></div></div>`;
 }
@@ -705,7 +705,7 @@ function askSdb(id,to){const a=attrs(id),from=sdbEtat(a);if(from===to)return;con
 const SDBR={TL:[.04,.336,.2155,.4176],TR:[.781,.336,.958,.4176],BL:[.04,.5775,.2155,.6593],BR:[.781,.5775,.958,.6593]};
 const sdbBox=id=>{const p=Z[id].poly;return SDBR[p==='BLc'||p==='BLr'?'BL':p]};
 const sdbAff=id=>{const a=attrs(id);return a.sdb?'afaire':a.sdbConf==='renovee'?'renovee':hasSdbInfo(id)?null:'edl'};
-const SDBA={afaire:{f:'rgba(21,101,192,.55)',s:'#1565c0',t:'#fff',l:'Réfection SDB',d:false},edl:{f:'rgba(255,255,255,.75)',s:'#1565c0',t:'#1565c0',l:'SdB · EDL ?',d:true},renovee:{f:'rgba(46,158,91,.45)',s:'#1e7d46',t:'#fff',l:'SdB rénovée',d:false}};
+const SDBA={afaire:{f:'rgba(21,101,192,.55)',s:'#1565c0',t:'#fff',l:'Réfection SDB',d:false},edl:{f:'rgba(255,255,255,.75)',s:'#1565c0',t:'#1565c0',l:'SDB à rénover ?',d:true},renovee:{f:'rgba(46,158,91,.45)',s:'#1e7d46',t:'#fff',l:'SdB rénovée',d:false}};
 const amSol=id=>!!SOLP[id]||zoneAm(id).cats.includes('sols');
 const solSel=(id,adm)=>`<select class="f" data-solam="${id}" ${adm?'':'disabled'} style="width:auto;padding:6px"><option value="0" ${attrs(id).solAm?'':'selected'}>Non</option><option value="1" ${attrs(id).solAm?'selected':''}>Oui, à faire</option></select>`;
 function askSolAm(id,on){const a=attrs(id);if(!!a.solAm===on)return;const rel=!!(doc(id).t||{}).SA1;
