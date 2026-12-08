@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v81</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v82</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -359,21 +359,21 @@ function planComp(){const c=planCfg();const TD=todayIso();const pins={};for(cons
  // intervention 5 : sol souple amianté hors salle de bain, 1 jour d'AFS par pièce (hors cycle SdB)
  // - logement sans réfection SdB : pièces faites le 2e jour d'AFS dans les SdB de la tour (2 pièces par jour), le long de l'escalier
  // - logement avec réfection SdB : 1 jour par pièce, à la suite de la SdB d'AFS dans ce logement
- if(comp)for(const t of Object.keys(TOW)){const r=L['P5|'+t];if(!r)continue;const ref=L['P2|'+t];const C=comp.calFor('AFS');
+ // reprise des sols amiantés (demande du 08/12/2026) : chaque 2e jour d'AFS dans une SdB, quel que soit le bâtiment, AFS reprend 2 pièces de sol (½ j chacune),
+ // logements pris tour par tour (D, C, B, A) dans l'ordre des numéros ; au-delà du dernier 2e jour, 2 pièces par jour à la suite
+ if(comp){const C=comp.calFor('AFS');const TWO=['D','C','B','A'].filter(t=>TOW[t]);
   const num=id=>+id.slice(1),hOf=x=>C.idx(TP.isoToNum(x.d))*2+(x.pm?1:0),half=h=>({d:TP.numToIso(C.day(Math.floor(h/2))),pm:h%2===1});
-  // reprise des sols amiantés (demande du 08/12/2026) : chaque 2e jour d'AFS dans une SdB de la tour, AFS reprend 2 pièces de sol (½ j chacune),
-  // logements pris dans l'ordre des numéros sans suivre l'escalier des SdB ; au-delà du dernier 2e jour, 2 pièces par jour à la suite
   const TH=C.idx(TP.isoToNum(TD))*2;const cap=new Map();
-  if(ref)for(const y of ref.list){const st=y.steps.find(q=>q.ent==='AFS');if(st){const d=hOf(st.s)-(st.s.pm?1:0)+2;if(d>=TH)cap.set(d,2)}}
-  const ord=r.list.slice().sort((a,b)=>num(a.id)-num(b.id));const out={};const roomsOf=x=>(SOLP[x.id]&&SOLP[x.id].r.length?SOLP[x.id].r:['pièce']);
+  for(const t of TWO){const ref=L['P2|'+t];if(ref)for(const y of ref.list){const st=y.steps.find(q=>q.ent==='AFS');if(st){const d=hOf(st.s)-(st.s.pm?1:0)+2;if(d>=TH)cap.set(d,2)}}}
+  const ord=TWO.flatMap(t=>L['P5|'+t]?L['P5|'+t].list.slice().sort((a,b)=>num(a.id)-num(b.id)):[]);const out={};const roomsOf=x=>(SOLP[x.id]&&SOLP[x.id].r.length?SOLP[x.id].r:['pièce']);
   for(const x of ord)if(x.pin){const d0=x.h0-(x.h0%2);roomsOf(x).forEach((_,k)=>{const d=d0+2*Math.floor(k/2);if(cap.has(d))cap.set(d,Math.max(0,cap.get(d)-1))})}
-  const days=[...cap.keys()].sort((a,b)=>a-b);let di=0;let lastH=days.length?days[days.length-1]:Math.max(TH,r.list.length?Math.min(...r.list.map(x=>hOf(x.s))):TH)-2;lastH-=lastH%2;
+  const days=[...cap.keys()].sort((a,b)=>a-b);let di=0;let lastH=days.length?days[days.length-1]:Math.max(TH,ord.length?Math.min(...ord.map(x=>hOf(x.s))):TH)-2;lastH-=lastH%2;
   const next=()=>{while(di<days.length&&cap.get(days[di])<=0)di++;if(di<days.length){cap.set(days[di],cap.get(days[di])-1);return days[di]}lastH+=2;cap.set(lastH,1);days.push(lastH);return lastH};
   for(const x of ord){const rooms=roomsOf(x);let ds;
    if(x.pin){const d0=x.h0-(x.h0%2);ds=rooms.map((_,k)=>d0+2*Math.floor(k/2))}else ds=rooms.map(()=>next());
    const s0=half(Math.min(...ds)),e0=half(Math.max(...ds)+1);
    out[x.id]={...x,h0:Math.min(...ds),s:s0,e:e0,follow:true,steps:ds.map((d,k)=>({label:'Sol souple amianté · '+rooms[k]+' (½ j)',ent:'AFS',s:half(d),e:half(d+1)}))};byLog[x.id].P5=out[x.id]}
-  r.list=r.list.map(x=>out[x.id]||x);r.last=r.list.reduce((m,x)=>!m||x.e.d+(x.e.pm?1:0)>m.d+(m.pm?1:0)?x.e:m,null)}
+  for(const t of TWO){const r=L['P5|'+t];if(!r)continue;  r.list=r.list.map(x=>out[x.id]||x);r.last=r.list.reduce((m,x)=>!m||x.e.d+(x.e.pm?1:0)>m.d+(m.pm?1:0)?x.e:m,null)}}
  S.pc={key,comp,L,byLog,err,model:c.model};return S.pc}
 function interOf(ph){const g=INTER[PH.indexOf(ph)];return g?g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean):[]}
 function planState(id,ph,x){const ts=(ph==='P2'&&attrs(id).sdb&&!keepP1(id)?interOf('P1').concat(interOf('P2')):interOf(ph)).filter(t=>condOk(id,t));const r=aggT(id,ts);const T=todayIso();
