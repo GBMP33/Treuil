@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v73</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v75</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -342,7 +342,10 @@ function planIds(ph,t){const el=planEligible(ph,t),set=new Set(el),o=(planCfg().
 function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const r=rdvOf(z.id,ph);if(r.st==='confirme'&&r.d)o[z.id]={d:r.d,pm:r.cr==='a'}}return o}
 function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&keepP1(z.id)).map(z=>z.id)]);if(S.pc&&S.pc.key===key)return S.pc;
  let comp=null,err=null;try{comp=TP.compute(c.model,c.off)}catch(e){err=e.message}const L={},byLog={};
- if(comp)for(const ph of PH)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,comp,ph,t,planIds(ph,t),pins[ph],null);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
+ // intervention 1 (électricité hors logements à SdB refaite, dont SdB déjà rénovées) : après la fin du cycle SdB de la tour (demande du 08/12/2026) ; RDV confirmés inchangés
+ const PHO=['P2',...PH.filter(p=>p!=='P2')];const compFor=(ph,t)=>{if(ph!=='P1')return comp;const r2=L['P2|'+t];const main=c.model.tasks.find(q=>q.phase==='P1'&&q.tour===t);if(!r2||!r2.last||!main||!comp.res.get(main.n))return comp;
+  const C1=comp.calFor(main.ent);const n=C1.day(C1.idx(TP.isoToNum(r2.last.d))+1);const r0=comp.res.get(main.n);if(r0.s>=n)return comp;const res=new Map(comp.res);res.set(main.n,{...r0,s:n});return Object.assign(Object.create(comp),{res})};
+ if(comp)for(const ph of PHO)for(const t of Object.keys(TOW)){const r=TP.logements(c.model,compFor(ph,t),ph,t,planIds(ph,t),pins[ph],null);L[ph+'|'+t]=r;if(r)for(const x of r.list)(byLog[x.id]||(byLog[x.id]={}))[ph]=x}
  // intervention 2 : l'électricien (ENELAT) passe la veille du démarrage de chaque salle de bain ; les dates SdB ne bougent pas
  if(comp){const CE=comp.calFor('ENELAT');for(const t of Object.keys(TOW)){const r=L['P2|'+t];if(!r)continue;for(const x of r.list){const n0=TP.isoToNum(x.s.d);const k=CE.idx(n0)-1;const d=TP.numToIso(CE.day(k));const e0={d,pm:true},s0={d,pm:false};
   if(keepP1(x.id))continue;if(!x.steps.some(q=>q.ent==='ENELAT'))x.steps.unshift({label:'Électricité · mise en conformité (la veille de la SdB)',ent:'ENELAT',s:s0,e:e0});x.s=s0}}}
@@ -354,12 +357,16 @@ function planComp(){const c=planCfg();const pins={};for(const ph of PH)pins[ph]=
   const slots=[];if(ref)for(const y of ref.list){const st=y.steps.find(q=>q.ent==='AFS');if(st)slots.push({h:hOf(st.s)-(st.s.pm?1:0)+2,cap:2})}slots.sort((a,b)=>a.h-b.h);
   let lastH=slots.length?slots[slots.length-1].h:(ref&&ref.list.length?hOf(ref.list[ref.list.length-1].e)+1:null);
   const ord=r.list.slice().sort((a,b)=>num(a.id)-num(b.id));const out={};
-  for(const x of ord){const n=Math.max(1,(SOLP[x.id]&&SOLP[x.id].r.length)||1);let h0,h1;
-   if(x.pin){h0=x.h0-(x.h0%2);h1=h0+n*2-1}
-   else if(attrs(x.id).sdb&&byLog[x.id]&&byLog[x.id].P2){const st=byLog[x.id].P2.steps.find(q=>q.ent==='AFS');const e=st?hOf(st.e):hOf(byLog[x.id].P2.e);h0=e+1+((e+1)%2);h1=h0+n*2-1}
-   else{const bef=ref?ref.list.filter(y=>num(y.id)<num(x.id)).sort((p,q)=>num(p.id)-num(q.id)).pop():null;const bst=bef&&bef.steps.find(q=>q.ent==='AFS');const refH=bst?hOf(bst.s)-(bst.s.pm?1:0)+2:-1;let left=n;let k0=slots.findIndex(sl=>sl.h>=refH&&sl.cap>0);
-    while(left>0){if(k0>=0&&k0<slots.length){const sl=slots[k0];if(sl.cap>0){const k=Math.min(sl.cap,left);if(h0==null)h0=sl.h;h1=sl.h+1;sl.cap-=k;left-=k}if(!sl.cap)k0++}else{if(lastH==null)lastH=hOf(x.s);lastH+=2;if(h0==null)h0=lastH;h1=lastH+1;left-=2}}}
-   const s0=half(h0),e0=half(h1);out[x.id]={...x,h0,s:s0,e:e0,follow:true,steps:[{label:'Sol souple amianté · '+n+' pièce(s)',ent:'AFS',s:s0,e:e0}]};byLog[x.id].P5=out[x.id]}
+  for(const x of ord){const rooms=(SOLP[x.id]&&SOLP[x.id].r.length?SOLP[x.id].r:['pièce']);const n=rooms.length;const days=[];// une pièce par jour (demande du 08/12/2026)
+   if(x.pin){const h=x.h0-(x.h0%2);for(let k=0;k<n;k++)days.push(h+2*k)}
+   else if(attrs(x.id).sdb&&byLog[x.id]&&byLog[x.id].P2){const st=byLog[x.id].P2.steps.find(q=>q.ent==='AFS');const e=st?hOf(st.e):hOf(byLog[x.id].P2.e);const h=e+1+((e+1)%2);for(let k=0;k<n;k++)days.push(h+2*k)}
+   else{// 2e jour d'AFS dans les SdB de l'escalier (2 pièces par jour au total), à partir de la SdB qui précède ce logement ; chaque pièce un jour différent
+    const bef=ref?ref.list.filter(y=>num(y.id)<num(x.id)).sort((p,q)=>num(p.id)-num(q.id)).pop():null;const bst=bef&&bef.steps.find(q=>q.ent==='AFS');const refH=bst?hOf(bst.s)-(bst.s.pm?1:0)+2:-1;
+    let k0=slots.findIndex(sl=>sl.h>=refH);if(k0<0)k0=slots.length;
+    for(let k=0;k<n;k++){while(k0<slots.length&&(slots[k0].cap<=0||days.includes(slots[k0].h)))k0++;
+     if(k0<slots.length){slots[k0].cap--;days.push(slots[k0].h);k0++}else{if(lastH==null)lastH=hOf(x.s)-2;lastH+=2;days.push(lastH)}}}
+   days.sort((a,b)=>a-b);const h0=days[0],h1=days[days.length-1]+1;const s0=half(h0),e0=half(h1);
+   out[x.id]={...x,h0,s:s0,e:e0,follow:true,steps:days.map((h,k)=>({label:'Sol souple amianté · '+rooms[k],ent:'AFS',s:half(h),e:half(h+1)}))};byLog[x.id].P5=out[x.id]}
   r.list=r.list.map(x=>out[x.id]||x);r.last=r.list.reduce((m,x)=>!m||x.e.d+(x.e.pm?1:0)>m.d+(m.pm?1:0)?x.e:m,null)}
  S.pc={key,comp,L,byLog,err,model:c.model};return S.pc}
 function interOf(ph){const g=INTER[PH.indexOf(ph)];return g?g.t.map(id=>TPL.LOG.find(t=>t.id===id)).filter(Boolean):[]}
