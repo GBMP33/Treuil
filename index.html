@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v68</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v69</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=68"></script>
-<script src="lib/planning.js?v=68"></script>
+<script src="data.js?v=69"></script>
+<script src="lib/planning.js?v=69"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -323,7 +323,9 @@ const SOLAFS=5;// AFS : jours dans la salle de bain quand le sol souple amianté
 const keepP1=id=>{const r=rdvOf(id,'P1');return r.st==='confirme'||r.st==='propose'};
 const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
 // intervention 5 : sol souple sur sol amianté, 1 jour par logement sans réfection de SdB, AFS, après sa SdB de la tour
-function withP5(m){// code entreprise : GDR (et non GRD, comme dans le fichier planning)
+function withP5(m){// demande du 08/12/2026 : PSO (SdB) démarre au lancement d'AFS de la même tour (lien DD + 0 j) ; appliqué une fois, modifiable ensuite
+ if(!m.fixPSO){const tk=m.tasks.map(t=>{if(t.phase!=='P2'||t.ent!=='PSO')return t;const afs=m.tasks.find(q=>q.phase==='P2'&&q.ent==='AFS'&&q.tour===t.tour);return afs?{...t,pred:afs.n,lien:'DD',dec:0}:t});m={...m,tasks:tk,fixPSO:1}}
+// code entreprise : GDR (et non GRD, comme dans le fichier planning)
  const fx=e=>e==='GRD'?'GDR':e;if(m.tasks.some(t=>t.ent==='GRD')||(m.tpl||[]).some(t=>t.ent==='GRD')||Object.keys(m.pal||{}).some(k=>k.endsWith('|GRD'))){m={...m,tasks:m.tasks.map(t=>({...t,ent:fx(t.ent)})),tpl:(m.tpl||[]).map(t=>({...t,ent:fx(t.ent)})),pal:Object.fromEntries(Object.entries(m.pal||{}).map(([k,v])=>[k.replace(/\|GRD$/,'|GDR'),v]))}}
 const has=m.tasks.some(t=>t.phase==='P5');const tasks=m.tasks.map(t=>t.phase==='P5'?{...t,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t.tour&&!!attrs(z.id).solAm).length}:t);
  if(!has){let n=Math.max(0,...m.tasks.map(t=>+t.n||0))+1;for(const tw of ['D','C','B','A']){const afs=m.tasks.find(t=>t.phase==='P2'&&t.ent==='AFS'&&t.tour===tw);if(!afs)continue;tasks.push({n:n++,label:'Sol souple amianté – Tour '+tw,ent:'AFS',tour:tw,qte:Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===tw&&!!attrs(z.id).solAm).length,jo:1,eq:1,imp:null,pred:afs.n,lien:'DD',dec:0,avct:0,phase:'P5',phaseName:'Phase 5 – Sol souple amianté'})}}

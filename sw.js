@@ -1,6 +1,6 @@
 // Cache de l'application (pas des données) : ouverture rapide et plans disponibles hors réseau.
-const V = 'treuil-v68';
-const SHELL = ['./', './index.html', './config.js', './data.js?v=68', './lib/supabase.js', './lib/planning.js?v=68', './lib/jspdf.umd.min.js',
+const V = 'treuil-v69';
+const SHELL = ['./', './index.html', './config.js', './data.js?v=69', './lib/supabase.js', './lib/planning.js?v=69', './lib/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './logo.png', './logo-h.png',
   ...['A','B','C','D'].flatMap(t => [`./plans/${t}_rdc.png`, `./plans/${t}_courant.png`])];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
