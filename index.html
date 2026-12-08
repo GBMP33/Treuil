@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v63</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v64</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -151,8 +151,8 @@ label.chk input{width:22px;height:22px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
-<script src="data.js?v=63"></script>
-<script src="lib/planning.js?v=63"></script>
+<script src="data.js?v=64"></script>
+<script src="lib/planning.js?v=64"></script>
 <script>
 {
 /* ---------- Référentiel ---------- */
@@ -775,7 +775,7 @@ function renderSheet(){
   h+=`<div class="task"><button data-task="${t.id}" aria-expanded="${S.edit===t.id}"><span class="lot">${t.lot}</span><span>${amT?'⚠ ':''}${esc((l=>l.charAt(0).toUpperCase()+l.slice(1))(t.label.replace(/^SdB · /,'')))}<br><span class="tw">poids ${String(t.w).replace('.',',')}${s.at?' · '+fmtD(s.at)+' · '+esc(who(s)):''}</span></span>${stt}</button>`;
   if(S.edit===t.id){const d=S.draft;h+=`<div class="ed">${amT?`<div class="amw"><b>Zone amiantée :</b> ${esc(am.cats.map(c=>AMC[c]).join(', '))}. Mode opératoire validé AMO / SPS obligatoire.</div>`:''}${s.c&&seeN?`<div class="mute">Dernière remarque : ${esc(s.c)}</div>`:''}`;
    if(!ed)h+=`<p class="mute">${prof.role==='cons'||!S.canWrite?'Profil en consultation : lecture seule.':'Cette tâche relève du lot '+t.lot+' : saisie réservée à ce lot.'}</p>`;
-   else{h+=`<div class="btns"><button class="btn ${d.st==='nr'?'on':''}" data-st="nr">Non relevé</button><button class="btn ${d.st==='so'?'on':''}" data-st="so">Sans objet</button></div>`;
+   else{h+=`<div class="btns"><button class="btn ${d.st==='nr'?'on':''}" data-st="nr">Non relevé</button>${prof.role==='admin'?`<button class="btn ${d.st==='so'?'on':''}" data-st="so">Sans objet</button>`:''}</div>`;
     if(t.mode==='pct')h+=`<label>Avancement : <b id="pv">${d.v} %</b><input type="range" min="0" max="100" step="5" id="rng" value="${d.v}"></label><div class="btns">${[0,25,50,75,100].map(v=>`<button class="btn ${d.st==='v'&&+d.v===v?'on':''}" data-v="${v}">${v} %</button>`).join('')}</div>`;
     else if(t.mode==='count'){h+=`<div class="btns" style="align-items:center"><button class="btn" data-dv="-1" aria-label="Moins">−</button><b style="font-size:22px">${d.v} / ${esc(a.men)}</b><button class="btn" data-dv="1" aria-label="Plus">+</button><span class="mute">menuiseries posées</span></div>`}
     else h+=`<div class="btns"><button class="btn ${d.st==='v'&&!d.v?'on':''}" data-v="0">Pas fait</button><button class="btn ${d.st==='v'&&d.v?'on':''}" data-v="1">Fait</button></div>`;
