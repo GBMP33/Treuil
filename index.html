@@ -131,7 +131,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v70</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v71</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -611,10 +611,11 @@ async function delPhoto(p){const {error}=await sb.storage.from('photos').remove(
 function lbHtml(){if(!S.lb)return '';const it=allHist().find(h=>(h.ph||[]).includes(S.lb));const t=it&&tOf(it.id,it.task);return `<div class="lb" id="lbX" role="dialog" aria-label="Photo"><img src="${esc(phSrc(S.lb))}" alt="Photo"><div class="lbc">${it?`<b>${esc(it.id)}</b> · ${esc(t?t.lot+' '+t.label:it.task)} · ${esc(who(it))} · ${fmtD(it.at)}`:''}<button class="btn" id="lbClose">Fermer</button>${prof.role==='admin'?`<button class="btn ${S.phConf===S.lb?'on':''}" data-phdel="${esc(S.lb)}" style="${S.phConf===S.lb?'background:#b3001b;border-color:#b3001b;color:#fff':''}">${S.phConf===S.lb?'Confirmer la suppression':'Supprimer'}</button>`:''}</div></div>`}
 function vExport(){
  const t=S.exT||S.tower;S.exSel=S.exSel||{};
- return `<div class="card"><h2>Export PDF de plusieurs étages</h2><p class="mute">Un seul fichier : pour chaque niveau choisi, le plan colorié, les pourcentages et les remarques en cours. Choisissez un lot pour n’exporter que son avancement et ses remarques.</p>
+ return `<div class="card"><h2>Export PDF de plusieurs étages</h2><p class="mute">Un seul fichier : pour chaque niveau choisi, le plan colorié et les pourcentages, puis le détail de chaque logement (avancement par tâche, commentaires, photos, signature et commentaire du locataire). Choisissez un lot pour n’exporter que son avancement.</p>
  <div class="bar seg">${Object.keys(TOW).map(x=>`<button class="chip" data-ext="${x}" aria-pressed="${x===t}">Tour ${x}</button>`).join('')}</div>
  <div class="bar"><label for="exLot">Entreprise ou lot</label><select id="exLot" class="f" style="max-width:340px"><option value="">Tous les lots</option><optgroup label="Par entreprise">${(S.ent||[]).map(e=>`<option value="E:${esc(e.id)}" ${S.exLot==='E:'+e.id?'selected':''}>${esc(e.nom)} (lots ${esc((e.lots||[]).join(', '))})</option>`).join('')}</optgroup><optgroup label="Par lot">${LOTK.map(l=>`<option value="${l}" ${S.exLot===l?'selected':''}>${esc(lotLab(l))}</option>`).join('')}</optgroup></select></div>
  <div class="bar seg">${lvlList(t).map(n=>`<label class="chip"><input type="checkbox" data-exl="${n}" ${S.exSel[t+n]?'checked':''}> ${niv(n)}</label>`).join('')}</div>
+ <div class="bar seg"><label class="chip"><input type="checkbox" data-exo="det" ${S.exDet!==false?'checked':''}> Détail par logement</label><label class="chip"><input type="checkbox" data-exo="ph" ${S.exPh!==false?'checked':''}> Photos</label><label class="chip"><input type="checkbox" data-exo="sig" ${S.exSig!==false?'checked':''}> Signatures du locataire</label></div>
  <div class="btns"><button class="btn" id="exAll">Tous les niveaux</button><button class="btn pri" id="exGo">Générer le PDF</button></div><p class="note" id="exMsg"></p></div>
  <div class="card" style="margin-top:14px"><h2>Export PDF du planning</h2><p class="mute">Gantt des logements en A3 paysage : une page par tour et par période d’environ 4 mois, barres aux couleurs des entreprises, rendez-vous non confirmés rayés, retards encadrés en rouge.</p><div class="bar"><select id="plPdfP" class="f" style="width:auto"><option value="">Toutes les interventions</option>${PH.map(p=>`<option value="${p}" ${S.plP===p?'selected':''}>${esc(PHN[p])}</option>`).join('')}</select><button class="btn pri" id="plPdf">Export PDF</button></div></div>`;
 }
@@ -860,6 +861,51 @@ async function exportPlanPdf(btn){
  catch(e){console.error(e);toast('Export du planning interrompu.')}
  finally{if(btn){btn.disabled=false;btn.textContent='Export PDF'}}
 }
+const exOk=(t,L)=>inL(t.lot,L)&&(prof.role!=='saisie'||prof.lots.includes(t.lot)||(prof.taches||[]).includes(t.id));
+const pdfTx=v=>String(v??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/[^\x00-\xff€]/g,'');
+function taskGroups(id){const z=Z[id],a=attrs(id);const all=TPL.LOG.filter(t=>!(condOf(t)&&!condOk(id,t)&&!(doc(id).t||{})[t.id]));
+ const gs=INTER.map((g,gi)=>({n:g.n,gi,ts:g.t.map(k=>all.find(t=>t.id===k)).filter(Boolean)}));
+ if(a.sdb&&!keepP1(id)&&gs.length>1){gs[1]={...gs[1],ts:gs[0].ts.concat(gs[1].ts)};gs[0]={...gs[0],ts:[]}}
+ const used=new Set(gs.flatMap(g=>g.ts.map(t=>t.id)));const rest=all.filter(t=>!used.has(t.id));if(rest.length)gs.push({n:'Autres tâches',gi:-1,ts:rest});return gs.filter(g=>g.ts.length)}
+async function pdfImgs(paths,maxPx,msg){const out={};const ps=[...new Set(paths)];if(!ps.length)return out;
+ const urls={};for(let i=0;i<ps.length;i+=100){const {data}=await sb.storage.from('photos').createSignedUrls(ps.slice(i,i+100),600);for(const r of (data||[]))if(r.signedUrl)urls[r.path]=r.signedUrl}
+ let k=0;await Promise.all(Array.from({length:4},async()=>{while(k<ps.length){const p=ps[k++];try{const b=await (await fetch(urls[p])).blob();const im=await createImageBitmap(b);const sc=Math.min(1,maxPx/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out[p]={d:c.toDataURL('image/jpeg',.72),w:c.width,h:c.height}}catch(e){}if(msg)msg.textContent=`Préparation des photos… ${Object.keys(out).length} / ${ps.length}`}}));return out}
+async function exDetail(pdf,logs,L,LT,logo,today,msg){
+ const PW=297,M=10,YB=200;let y=0;
+ const head=()=>{pdf.addPage();pdf.setFillColor(231,29,51);pdf.rect(0,0,PW,12,'F');if(logo)pdf.addImage(logo,'PNG',3,1,15,10);pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(11);pdf.text('Résidence Le Treuil · détail par logement',logo?21:8,8);pdf.setFontSize(9);pdf.text(pdfTx(`${LT?LT+' · ':''}${today}`),PW-M,8,{align:'right'});pdf.setTextColor(20);y=19};
+ const need=h=>{if(y+h>YB)head()};
+ // ce qui doit figurer
+ const plan=logs.map(id=>({id,gs:taskGroups(id).map(g=>{const ts=g.ts.filter(t=>exOk(t,L));const sg=g.gi>=0?(doc(id).t||{})['SIG'+(g.gi+1)]:null;const sigOk=S.exSig!==false&&sg&&sg.st==='v'&&(prof.role!=='saisie'||sigInfo(id,g.gi,g.ts).can);
+   const ids=new Set(ts.map(t=>t.id));const phs=S.exPh===false?[]:(doc(id).h||[]).filter(h=>ids.has(h.task)).flatMap(h=>(h.ph||[]).map(p=>({p,task:h.task,at:h.at})));const seen=new Set();
+   return {...g,ts,sg:sigOk?sg:null,phs:phs.filter(x=>!seen.has(x.p)&&seen.add(x.p))}}).filter(g=>g.ts.length)})).filter(x=>x.gs.length);
+ if(!plan.length)return;const img=await pdfImgs(plan.flatMap(x=>x.gs.flatMap(g=>g.phs.map(q=>q.p).concat(g.sg&&+g.sg.v&&g.sg.ph&&g.sg.ph[0]?[g.sg.ph[0]]:[]))),900,msg);
+ if(msg)msg.textContent='Mise en page du détail…';
+ head();
+ const C=[[M,14,'Lot'],[M+14,92,'Tâche'],[M+106,24,'État'],[M+130,26,'Relevé le'],[M+156,38,'Par'],[M+194,PW-M-(M+194),'Commentaire']];
+ for(const L1 of plan){const id=L1.id,z=Z[id];
+  need(30);pdf.setFillColor(40,40,40);pdf.rect(M,y-5,PW-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(11);
+  pdf.text(pdfTx(`Logement ${id} · ${z.info.typo} · ${niv(z.lvl)} · tour ${z.tower}${attrs(id).sdb?' · réfection SdB':''}${zoneAm(id).st==='oui'?' · amiante':''}`),M+2,y);
+  pdf.text(`Avancement ${pct(aggT(id,L1.gs.flatMap(g=>g.ts)).p)}`,PW-M-2,y,{align:'right'});pdf.setTextColor(20);y+=8;
+  for(const g of L1.gs){const r=aggT(id,g.ts);need(18);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.setTextColor(231,29,51);pdf.text(pdfTx(`${g.n} · ${r.n&&r.nr===r.n?'non commencée':pct(r.p)}`),M,y);pdf.setTextColor(20);y+=4.5;
+   pdf.setFontSize(8);pdf.setFillColor(238,238,238);pdf.rect(M,y-3.2,PW-2*M,4.6,'F');for(const [x,,l] of C)pdf.text(l,x+1,y);y+=4.6;pdf.setFont('helvetica','normal');
+   for(const t of g.ts){const s=taskState(id,t);const v=s.st==='v';const cells=[t.lot,pdfTx(t.label),valTxt(t,s,id),v?fmtD(s.at):'',v?pdfTx(who(s)):'',v?pdfTx(s.c||''):''].map((x,i)=>pdf.splitTextToSize(String(x),C[i][1]-2));
+    const h=Math.max(...cells.map(c=>c.length))*3.4+1.2;need(h);
+    const ok=s.st==='v'&&(t.mode==='bin'?+s.v===1:t.mode==='pct'?+s.v>=100:false);
+    cells.forEach((c,i)=>{if(i===2){pdf.setFont('helvetica','bold');pdf.setTextColor(...(s.st==='nr'?[150,150,150]:ok?[46,158,91]:[200,120,0]))}pdf.text(c,C[i][0]+1,y);pdf.setFont('helvetica','normal');pdf.setTextColor(20)});
+    pdf.setDrawColor(220);pdf.setLineWidth(.2);pdf.line(M,y+h-3.2,PW-M,y+h-3.2);y+=h}
+   y+=1.5;
+   if(g.sg){const sg=g.sg,si=+sg.v&&sg.ph&&sg.ph[0]&&img[sg.ph[0]];const lines=pdf.splitTextToSize(pdfTx(sg.c?`Commentaire du locataire : « ${sg.c} »`:'Aucun commentaire du locataire.'),si?190:PW-2*M-4);
+    const h=Math.max(si?30:0,10+lines.length*3.6);need(h+2);pdf.setDrawColor(+sg.v?46:200,+sg.v?158:120,+sg.v?91:0);pdf.setLineWidth(.4);pdf.rect(M,y-3.5,PW-2*M,h,'S');
+    pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text(pdfTx(+sg.v?`Intervention validée par le locataire · ${fmtD(sg.at)} · recueillie par ${who(sg)}`:`Signature non obtenue (locataire absent ou refus) · ${fmtD(sg.at)} · ${who(sg)}`),M+2,y+1);
+    pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);pdf.text(lines,M+2,y+6);
+    if(si){const bw=60,bh=Math.min(22,bw*si.h/si.w);pdf.addImage(si.d,'JPEG',PW-M-bw-3,y-2,bh*si.w/si.h,bh);pdf.setFontSize(7);pdf.setTextColor(110);pdf.text('Signature du locataire',PW-M-bw-3,y+h-5.2);pdf.setTextColor(20)}
+    y+=h+2}
+   else if(g.gi>=0&&S.exSig!==false&&(prof.role!=='saisie'||sigInfo(id,g.gi,g.ts).can)){need(6);pdf.setFontSize(8);pdf.setTextColor(120);pdf.text('Signature du locataire : non encore recueillie.',M,y);pdf.setTextColor(20);y+=5}
+   const ph=g.phs.filter(q=>img[q.p]);if(ph.length){need(8);pdf.setFont('helvetica','bold');pdf.setFontSize(8.5);pdf.text(`Photos (${ph.length})`,M,y);pdf.setFont('helvetica','normal');y+=2;
+    const TW=52,TH=39,GAP=3.4,per=Math.floor((PW-2*M+GAP)/(TW+GAP));for(let i=0;i<ph.length;i+=per){need(TH+8);ph.slice(i,i+per).forEach((q,j)=>{const im=img[q.p],x=M+j*(TW+GAP);const sc=Math.min(TW/im.w,TH/im.h),w=im.w*sc,h=im.h*sc;pdf.setDrawColor(200);pdf.rect(x,y,TW,TH,'S');pdf.addImage(im.d,'JPEG',x+(TW-w)/2,y+(TH-h)/2,w,h);pdf.setFontSize(6.5);pdf.setTextColor(90);pdf.text(pdf.splitTextToSize(pdfTx(`${(TASKN[q.task]||q.task)} · ${fmtD(q.at)}`),TW)[0],x,y+TH+3);pdf.setTextColor(20)});y+=TH+6}}
+   y+=3}
+  y+=3}
+ const n=pdf.getNumberOfPages();pdf.setFontSize(7);pdf.setTextColor(120);for(let i=1;i<=n;i++){pdf.setPage(i);pdf.text(`page ${i} / ${n}`,PW-M,207,{align:'right'})}}
 async function doExport(){
  const t=S.exT||S.tower,EX=S.exLot||'',EE=EX.startsWith('E:')?(S.ent||[]).find(e=>'E:'+e.id===EX):null,L=EE?EE.lots:EX,LT=EE?EE.nom+' (lots '+EE.lots.join(', ')+')':(EX?'Lot '+EX+' '+LOTS[EX]:'');const lv=lvlList(t).filter(n=>S.exSel[t+n]);const msg=$('#exMsg');
  if(!lv.length){msg.textContent='Cochez au moins un niveau.';return}
@@ -875,11 +921,12 @@ async function doExport(){
    const pw=160,ph=pw*c.height/c.width;pdf.addImage(c.toDataURL('image/jpeg',.82),'JPEG',6,20,pw,ph);
    pdf.setTextColor(20);let y=24;const X=172;
    for(const id of ids){const z=Z[id],r=agg([id],L);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text(`${z.kind==='LOG'?z.id+' ('+z.info.typo+')':z.name.split(' tour')[0]} : ${pct(r.p)} · ${r.nr} non relevée(s)${zoneAm(id).st==='oui'?' · amiante':''}`,X,y);y+=5;pdf.setFont('helvetica','normal');pdf.setFontSize(8);
-    for(const tk of TPL[z.kind]){if(!inL(tk.lot,L))continue;const s=taskState(id,tk);if(s.st==='v'&&s.c){const lines=pdf.splitTextToSize(`${tk.lot} ${tk.label} (${valTxt(tk,s,id)}) : ${s.c}`,118);if(y+lines.length*3.6>200){pdf.addPage();y=16}pdf.text(lines,X+2,y);y+=lines.length*3.6}}
+    for(const tk of TPL[z.kind]){if(!exOk(tk,L))continue;const s=taskState(id,tk);if(s.st==='v'&&s.c){const lines=pdf.splitTextToSize(`${tk.lot} ${tk.label} (${valTxt(tk,s,id)}) : ${s.c}`,118);if(y+lines.length*3.6>200){pdf.addPage();y=16}pdf.text(lines,X+2,y);y+=lines.length*3.6}}
     y+=2;if(y>198){pdf.addPage();y=16}}
    pdf.setFontSize(7);pdf.setTextColor(110);pdf.text('Moyenne pondérée des tâches ; non relevé = 0 % ; sans objet exclu.',6,205);const amP=(k,x,y)=>{pdf.setDrawColor(17);pdf.setFillColor(255,207,51);pdf.setLineWidth(.3);pdf.triangle(x+2,y,x+4,y+3.5,x,y+3.5,'FD');pdf.setFillColor(17);if(k==='S')pdf.rect(x+.9,y+2.5,2.2,.5,'F');else if(k==='V')pdf.rect(x+1.75,y+1.3,.5,1.9,'F');else pdf.rect(x+1.3,y+1.6,1.4,.45,'F')};[['S','Amiante au sol'],['V','Amiante en paroi verticale'],['P','Amiante en plafond']].forEach(([k,t],i)=>{amP(k,110+i*50,201.8);pdf.text(t,115+i*50,205)})}
+  if(S.exDet!==false){const logs=lv.flatMap(n=>zonesLvl(t,n)).filter(id=>Z[id].kind==='LOG'&&TPL.LOG.some(x=>exOk(x,L)));await exDetail(pdf,logs,L,LT,logo,today,msg)}
   pdf.save(`Le_Treuil_${EE?EE.nom.replace(/[^A-Za-z0-9]+/g,'_')+'_':EX?'lot_'+EX+'_':''}tour_${t}_${lv.map(niv).join('_')}.pdf`);msg.textContent='PDF prêt.'}
- catch(e){msg.textContent='Export interrompu ou refusé. Réessayez.'}
+ catch(e){console.error(e);msg.textContent='Export interrompu ou refusé. Réessayez.'}
 }
 
 /* ---------- Événements ---------- */
@@ -1006,6 +1053,7 @@ document.addEventListener('change',async e=>{const el=e.target;
  if(el.id==='amL'){S.amLot=el.value;render();return}
  if(el.id==='hT'){S.hT=el.value;render();return}
  if(el.id==='hL'){S.hL=el.value;render();return}
+ if(el.dataset.exo){S[{det:'exDet',ph:'exPh',sig:'exSig'}[el.dataset.exo]]=el.checked;return}
  if(el.dataset.exl!==undefined){const t=S.exT||S.tower;S.exSel[t+el.dataset.exl]=el.checked;return}
  if(el.id==='amChk'){putCfg({...S.cfg,amCheck:el.checked});return}
  if(el.id==='aMen'){const v=Math.max(1,Math.min(12,parseInt(el.value)||1));saveAttrs(S.open,{men:v});return}
