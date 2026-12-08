@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.1</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.2</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -414,7 +414,11 @@ function planDays(towers,phs){const P=planComp();const D=new Map();
  return D}
 const JOURS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 // entreprises d'un logement : celles qui se suivent sans se chevaucher partagent la même ligne
-function packLanes(steps){const k=x=>x.d+(x.pm?'1':'0');const ends=[];const lane=steps.map(st=>{let i=ends.findIndex(e=>e<k(st.s));if(i<0){i=ends.length;ends.push('')}ends[i]=k(st.e);return i});return {lane,n:Math.max(1,ends.length)}}
+// voies par groupe de barres qui se chevauchent : une barre seule à cette période garde toute la hauteur (nk = nombre de voies de son groupe)
+function packLanes(steps){const k=x=>x.d+(x.pm?'1':'0');let ends=[],cEnd='',grp=[];const lane=[],nk=[];let mx=1;
+ const flush=()=>{for(const i of grp)nk[i]=Math.max(1,ends.length);mx=Math.max(mx,ends.length);ends=[];grp=[]};
+ steps.forEach((st,j)=>{if(grp.length&&cEnd<k(st.s))flush();let i=ends.findIndex(e=>e<k(st.s));if(i<0){i=ends.length;ends.push('')}ends[i]=k(st.e);if(!grp.length||k(st.e)>cEnd)cEnd=k(st.e);lane[j]=i;grp.push(j)});if(grp.length)flush();
+ return {lane,nk,n:mx}}
 function vPlanGantt(){
  const P=planComp();const phs=S.plP?[S.plP]:PH;const T=todayIso(),c=planCfg();
  const DW=innerWidth<600?14:20,LW=innerWidth<600?64:92;
@@ -438,7 +442,7 @@ function vPlanGantt(){
   const x=(P.byLog[id]||{})[ph];const s2=planState(id,ph,x);const late=s2.l.startsWith('En retard')||s2.l.startsWith('Échéance');const h=Math.max(4,Math.floor((RH-4)/nl));
   return segs.map(g=>`<a href="#planning" data-z="${id}" class="gb${late?' late':''}${s2.l==='Terminé'?' done':''}${rdvOf(id,ph).st==='confirme'?'':' nrdv'}" style="left:${g.l}px;width:${Math.max(3,g.r-g.l-1)}px;top:${2+lane*h}px;height:${h-1}px;background-color:${entC(st.ent)}" title="${esc(id+' · '+st.ent+' · '+PHN[ph]+' · '+fd(st.s)+' → '+fd(st.e)+' · '+s2.l)}"></a>`).join('')};
  let left='',body='';for(const g of rows){left+=`<div class="gtw">Tour ${g.t}</div>`;body+=`<div class="gtwb" style="width:${W}px"></div>`;
-  for(const id of g.ids){const z=Z[id];left+=`<a href="#planning" data-z="${id}" class="glab">${id}<span class="tw"> ${niv(z.lvl)}</span></a>`;let bars='';const rs=rowSteps(id);const pk=packLanes(rs.map(o=>o.st));rs.forEach((o,k)=>{bars+=bar(id,o.ph,o.st,pk.lane[k],pk.n)});body+=`<div class="grow" style="width:${W}px">${bars}</div>`}}
+  for(const id of g.ids){const z=Z[id];left+=`<a href="#planning" data-z="${id}" class="glab">${id}<span class="tw"> ${niv(z.lvl)}</span></a>`;let bars='';const rs=rowSteps(id);const pk=packLanes(rs.map(o=>o.st));rs.forEach((o,k)=>{bars+=bar(id,o.ph,o.st,pk.lane[k],pk.nk[k])});body+=`<div class="grow" style="width:${W}px">${bars}</div>`}}
  const ents=[];for(const ph of phs)for(const x of (P.model.tpl||[]).filter(q=>q.phase===ph))if(!ents.includes(x.ent))ents.push(x.ent);
  return `<div class="bar"><button class="btn" id="plToday">Aller à aujourd’hui</button><button class="btn pri" id="plPdf">Export PDF</button><div class="legend" style="margin:0">${ents.map(e=>`<span><i style="background:${entC(e)}"></i>${esc(e)}</span>`).join('')}<span><i style="background:#fff;outline:2px solid #d6331f"></i>en retard</span><span><i style="background:#999;opacity:.45"></i>terminé</span><span><i style="background-color:#f2b705;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.75) 0 2px,transparent 2px 5px)"></i>rayé : RDV locataire non confirmé</span></div></div>
  <div class="gantt" id="gtScroll" style="--lw:${LW}px;--rh:${RH}px"><div class="gcorner">Logement</div><div class="ghead" style="width:${W}px"><div class="gwr">${wkH}</div><div class="gdr">${dyH}</div></div>
@@ -872,8 +876,8 @@ async function exportPlanPdf(btn){
     // lignes
     ids.forEach((id,r)=>{const y=TOP+r*RH;pdf.setDrawColor(225);pdf.setLineWidth(.1);pdf.line(M,y+RH,X0+cs.length*DW,y+RH);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(8,RH*1.6));pdf.setTextColor(20);pdf.text(id,M,y+RH*.72);pdf.setFont('helvetica','normal');pdf.setTextColor(110);pdf.text(niv(Z[id].lvl),M+10,y+RH*.72);
      const rs=[];for(const ph of phs){const x=(P.byLog[id]||{})[ph];if(!x)continue;const s2=planState(id,ph,x);const inf={late:s2.l.startsWith('En retard')||s2.l.startsWith('Échéance'),done:s2.l==='Terminé',nr:rdvOf(id,ph).st!=='confirme'};for(const st of x.steps)rs.push({st,inf})}
-     {const kk=x=>x.d+(x.pm?'1':'0');rs.sort((p,q)=>kk(p.st.s)<kk(q.st.s)?-1:kk(p.st.s)>kk(q.st.s)?1:0)}const pk=packLanes(rs.map(o=>o.st)),h=(RH-1)/pk.n;
-     {rs.forEach(({st,inf:{late,done,nr}},ix)=>{const ln=pk.lane[ix];const C=P.comp.calFor(st.ent);const a=TP.isoToNum(st.s.d),e=TP.isoToNum(st.e.d);const segs=[];let cur=null;for(let n=a;n<=e;n++){if(!C.isWork(n)||!ci.has(n)){cur=null;continue}const k=ci.get(n);let l=X0+k*DW,rr=X0+(k+1)*DW;if(n===a&&st.s.pm)l+=DW/2;if(n===e&&!st.e.pm)rr-=DW/2;if(cur&&Math.abs(cur.r-l)<.01)cur.r=rr;else{cur={l,r:rr};segs.push(cur)}}
+     {const kk=x=>x.d+(x.pm?'1':'0');rs.sort((p,q)=>kk(p.st.s)<kk(q.st.s)?-1:kk(p.st.s)>kk(q.st.s)?1:0)}const pk=packLanes(rs.map(o=>o.st));
+     {rs.forEach(({st,inf:{late,done,nr}},ix)=>{const ln=pk.lane[ix],h=(RH-1)/pk.nk[ix];const C=P.comp.calFor(st.ent);const a=TP.isoToNum(st.s.d),e=TP.isoToNum(st.e.d);const segs=[];let cur=null;for(let n=a;n<=e;n++){if(!C.isWork(n)||!ci.has(n)){cur=null;continue}const k=ci.get(n);let l=X0+k*DW,rr=X0+(k+1)*DW;if(n===a&&st.s.pm)l+=DW/2;if(n===e&&!st.e.pm)rr-=DW/2;if(cur&&Math.abs(cur.r-l)<.01)cur.r=rr;else{cur={l,r:rr};segs.push(cur)}}
        let col=rgb(entC(st.ent));if(done)col=col.map(v=>Math.round(v+(255-v)*.6));
        for(const g of segs){const y0=y+.5+ln*h,w=Math.max(.8,g.r-g.l-.3);pdf.setFillColor(...col);pdf.rect(g.l,y0,w,h-.2,'F');if(nr&&!done)stripes(g.l,y0,g.l+w,y0+h-.2);if(late){pdf.setDrawColor(214,51,31);pdf.setLineWidth(.4);pdf.rect(g.l,y0,w,h-.2,'S')}}})}});
     const tk=ci.get(TP.isoToNum(T));if(tk!=null){pdf.setDrawColor(231,29,51);pdf.setLineWidth(.5);pdf.line(X0+tk*DW+DW/2,31,X0+tk*DW+DW/2,TOP+ids.length*RH)}
