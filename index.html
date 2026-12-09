@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.3</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.4</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -240,7 +240,7 @@ async function loadAll(){
   let rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('releves').select('*').order('at',{ascending:true}).order('id',{ascending:true}).range(from,from+999);if(error)throw error;rows=rows.concat(data);if(data.length<1000)break}
   const docs={};for(const r of rows){const d=docs[r.zone_id]||(docs[r.zone_id]={t:{},h:[]});const rec={rid:r.id,st:r.st,v:r.v==null?null:+r.v,c:r.c||'',ph:r.photos||[],by:r.by,as:r.by_nom,at:r.at,amOk:r.am_ok};d.t[r.task_id]=rec;d.h.push({task:r.task_id,...rec})}
   for(const a of (za.data||[])){(docs[a.zone_id]||(docs[a.zone_id]={t:{},h:[]})).attrs=a.data||{}}
-  S.docs=docs;liveStart();if(cf.data&&cf.data.data)S.cfg={...S.cfg,...cf.data.data};applyTaskConfig();if(prof.role==='admin')sb.from('task_lots').upsert(TPL.LOG.map(t=>({task_id:t.id,lot:t.lot})).concat([1,2,3,4,5].map(n=>({task_id:'SIG'+n,lot:'SIG'})))).then(()=>{},()=>{});S.loaded=new Date();
+  S.docs=docs;liveStart();if(!S.autoLvl){S.autoLvl=1;try{autoFloor()}catch(e){console.warn(e)}}if(cf.data&&cf.data.data)S.cfg={...S.cfg,...cf.data.data};applyTaskConfig();if(prof.role==='admin')sb.from('task_lots').upsert(TPL.LOG.map(t=>({task_id:t.id,lot:t.lot})).concat([1,2,3,4,5].map(n=>({task_id:'SIG'+n,lot:'SIG'})))).then(()=>{},()=>{});S.loaded=new Date();
   if(prof.role==='admin')await loadEnt();
   render();
  }catch(e){toast('Base de données injoignable : '+errMsg(e))}
@@ -347,6 +347,14 @@ const planCfg=()=>{const p=(S.cfg&&S.cfg.plan)||{};return{model:withP5(p.model||
 function planEligible(ph,t){const ids=Object.values(Z).filter(z=>z.kind==='LOG'&&z.tower===t).map(z=>z.id).sort();return ph==='P1'?ids.filter(id=>!attrs(id).sdb||keepP1(id)):ph==='P2'?ids.filter(id=>attrs(id).sdb):ph==='P5'?ids.filter(id=>!!attrs(id).solAm):ids}
 function planIds(ph,t){const el=planEligible(ph,t),set=new Set(el),o=(planCfg().order[ph+'|'+t]||[]).filter(id=>set.has(id));return o.concat(el.filter(id=>!o.includes(id)))}
 function planPins(ph){const o={};for(const z of Object.values(Z)){if(z.kind!=='LOG')continue;const r=rdvOf(z.id,ph);if(r.st==='confirme'&&r.d)o[z.id]={d:r.d,pm:r.cr==='a'}}return o}
+// ouverture de l'application : plan à l'étage où l'on travaille aujourd'hui d'après le planning (demande du 09/12/2026)
+// compte entreprise : ses propres interventions si son nom correspond à une entreprise du planning ; sinon, la prochaine intervention prévue
+function autoFloor(){const P=planComp();if(!P||!P.byLog)return;const TD=todayIso();const me=(prof.role==='saisie'?(prof.nom||''):'').toUpperCase();
+ const mine=st=>!me||me.includes(String(st.ent).toUpperCase())||String(st.ent).toUpperCase().includes(me);
+ const all=[];for(const id in P.byLog){const z=Z[id];if(!z||z.lvl==null)continue;for(const ph in P.byLog[id]){const x=P.byLog[id][ph];for(const st of (x&&x.steps)||[])all.push({z,st})}}
+ const pick=list=>{const now=list.filter(o=>o.st.s.d<=TD&&o.st.e.d>=TD);if(now.length){const c={};for(const o of now){const k=o.z.tower+'|'+o.z.lvl;c[k]=(c[k]||0)+1}return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}
+  const nx=list.filter(o=>o.st.s.d>TD).sort((a,b)=>a.st.s.d<b.st.s.d?-1:1)[0];return nx?nx.z.tower+'|'+nx.z.lvl:null};
+ const own=all.filter(o=>mine(o.st));const k=pick(own.length?own:all);if(!k)return;const [t,n]=k.split('|');S.tower=t;S.lvl=+n;S.view='plan';if(location.hash!=='#plan')history.replaceState(null,'','#plan')}
 function phStarted(id,ph){const t=doc(id).t||{};const gi=PH.indexOf(ph);const ks=ph==='P5'?['SA1']:(INTER[gi]?INTER[gi].t:[]);const ks2=ph==='P2'&&attrs(id).sdb&&!keepP1(id)&&INTER[0]?ks.concat(INTER[0].t):ks;return ks2.some(k=>t[k]&&t[k].st==='v')}
 function planComp(){const c=planCfg();const TD=todayIso();const pins={};for(const ph of PH)pins[ph]=planPins(ph);const key=JSON.stringify([c,pins,Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).sdb).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&attrs(z.id).solAm).map(z=>z.id),Object.values(Z).filter(z=>z.kind==='LOG'&&keepP1(z.id)).map(z=>z.id),TD,Object.values(Z).filter(z=>z.kind==='LOG').map(z=>PH.filter(ph=>phStarted(z.id,ph)).join('')).join()]);if(S.pc&&S.pc.key===key)return S.pc;
  let comp=null,err=null;try{comp=TP.compute(c.model,c.off)}catch(e){err=e.message}const L={},byLog={};
