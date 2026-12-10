@@ -51,6 +51,8 @@ main{padding:14px max(3vw,12px) 80px;max-width:1300px;margin:0 auto}
 .plan polygon.dim{fill-opacity:.12}
 .plan text{font:700 .028px Arial;pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:.006}
 .plan text.pc{font-size:.04px}
+.plan .nt text{font:900 .026px Arial;fill:#fff;stroke:none}
+.ntb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#E71D33;color:#fff;font-weight:900;font-size:13px;flex:none;vertical-align:-3px}
 .leg2{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;font-size:13px;color:var(--mute)}.leg2 li{display:flex;align-items:center;gap:7px;line-height:1.25}.leg2 i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0003;flex:none}.leg2 .sdbleg,.leg2 .solleg{flex:none}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #0003}
@@ -132,7 +134,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.6</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.7</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -296,7 +298,7 @@ function vPlan(){
   const lab=z.kind==='LOG'?z.id:(z.kind==='HALL'?'Hall':'Palier');
   const ra=roomAm(id);const ic=z.kind==='LOG'&&am.st==='oui'?Object.entries(ra).map(([room,v])=>{const [rx,ry]=roomXY(id,room);const ks=['S','V','P'].filter(k=>v.k.has(k));return ks.map((k,i)=>amSvg(k,rx-ks.length*.0145+i*.029,ry*R-.042,.026)).join('')}).join(''):am.st==='oui'?amSvg('V',z.kind==='HALL'?.05:cx-.075,z.kind==='HALL'?.465*R:cy-.03,.03):am.st==='verif'?`<text x="${(cx-.025).toFixed(3)}" y="${(cy-.04).toFixed(3)}" class="pc" style="fill:#555">?</text>`:'';
   icons.push(ic);
-  return `<polygon data-id="${id}" class="${S.sel===id?'sel':''} ${dim?'dim':''}" points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col(r.p,r.nr,r.n)}"><title>${esc(z.name)} · ${pct(r.p)}</title></polygon><text x="${cx.toFixed(3)}" y="${(cy+.005).toFixed(3)}">${lab}${z.kind==='LOG'&&String(attrs(id).note||'').trim()?'<tspan style="fill:#E71D33;font-weight:700"> ℹ</tspan>':''}</text><text x="${cx.toFixed(3)}" y="${(cy+.05).toFixed(3)}" class="pc">${r.nr===r.n&&r.n?'—':pct(r.p)}</text>`}).join('');
+  return `<polygon data-id="${id}" class="${S.sel===id?'sel':''} ${dim?'dim':''}" points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col(r.p,r.nr,r.n)}"><title>${esc(z.name)} · ${pct(r.p)}</title></polygon><text x="${cx.toFixed(3)}" y="${(cy+.005).toFixed(3)}">${lab}</text>${z.kind==='LOG'&&String(attrs(id).note||'').trim()?`<g class="nt" pointer-events="none"><circle cx="${(cx+.058).toFixed(3)}" cy="${(cy-.008).toFixed(3)}" r=".016" fill="#E71D33" stroke="#fff" stroke-width=".003"/><text x="${(cx+.058).toFixed(3)}" y="${(cy+.0005).toFixed(3)}" >!</text></g>`:''}<text x="${cx.toFixed(3)}" y="${(cy+.05).toFixed(3)}" class="pc">${r.nr===r.n&&r.n?'—':pct(r.p)}</text>`}).join('');
  const solL=ids.filter(id=>SOLP[id]&&attrs(id).solAm);
  const sdbL=ids.filter(id=>Z[id].kind==='LOG').map(id=>({id,e:sdbAff(id)})).filter(x=>x.e);
  const list=ids.map(id=>{const r=agg([id]);return `<div class="row"><a href="#plan" data-z="${id}">${esc(Z[id].kind==='LOG'?id+' · '+Z[id].info.typo:Z[id].name.split(' tour')[0])}</a><div class="meter"><i style="width:${r.p*100}%;background:${col(r.p,0,0)}"></i></div><b>${pct(r.p)}</b></div><div class="tw" style="margin:-4px 0 4px">${r.nr} tâche(s) non relevée(s) sur ${r.n}</div>`}).join('');
@@ -307,7 +309,7 @@ function vPlan(){
  ${(()=>{const all=Object.values(Z).filter(z=>z.kind==='LOG');const nA=all.filter(z=>sdbAff(z.id)==='afaire').length,nE=all.filter(z=>sdbAff(z.id)==='edl').length,nR=all.filter(z=>sdbAff(z.id)==='renovee').length;
   return `<ul class="leg2"><li><i style="background:var(--nr)"></i>Non relevé</li><li><i style="width:54px;background:linear-gradient(90deg,${col(0,0,0)},${col(.5,0,0)},${col(.99,0,0)},${col(1,0,0)})"></i>Avancement 0 → 100 %</li>
   <li><span class="sdbleg a"></span>Réfection SDB (${nA})</li><li><span class="sdbleg e"></span>SDB à rénover ? · état des lieux attendu (${nE})</li><li><span class="sdbleg r"></span>SdB déjà rénovée (${nR})</li><li><span class="solleg"></span>Sol souple à poser (sol amianté)</li>
-  <li>${amBadge('S')} Amiante au sol</li><li>${amBadge('V')} Amiante en paroi</li><li>${amBadge('P')} Amiante au plafond</li><li><b style="width:18px;text-align:center">?</b> Amiante à vérifier</li></ul>${solL.length?`<p class="tw" style="margin-top:6px"><b>Sol souple à cet étage :</b> ${solL.map(id=>`${id} (${esc(SOLP[id].r.join(', '))})`).join(' · ')}</p>`:''}`})()}</div>
+  <li>${amBadge('S')} Amiante au sol</li><li>${amBadge('V')} Amiante en paroi</li><li>${amBadge('P')} Amiante au plafond</li><li><b style="width:18px;text-align:center">?</b> Amiante à vérifier</li><li><span class="ntb">!</span> Note d’information GBMP</li></ul>${solL.length?`<p class="tw" style="margin-top:6px"><b>Sol souple à cet étage :</b> ${solL.map(id=>`${id} (${esc(SOLP[id].r.join(', '))})`).join(' · ')}</p>`:''}`})()}</div>
  <div class="card"><div class="mute">Tour ${t} · ${niv(n)}</div><div class="big">${pct(a.p)}</div><div class="mute" style="margin-bottom:10px">${a.nr} tâches non relevées sur ${a.n}</div><div class="rows">${list}</div></div></div>`;
 }
 let LOGLOTS=[];
@@ -818,8 +820,8 @@ function renderSheet(){
  h+=`<section><div class="big">${pct(r.p)}</div><div class="mute">${r.nr} tâche(s) non relevée(s) sur ${r.n} · moyenne pondérée</div></section>`;
  // note d'information du logement : écrite par GBMP, lue par toutes les entreprises (demande du 10/12/2026)
  if(z.kind==='LOG'){const nt=String(a.note||'').trim();const nInfo=a.noteAt?`<span class="tw">mise à jour le ${fmtD(a.noteAt)}</span>`:'';
-  if(adm)h+=`<section><label style="margin:0"><b>ℹ Note d’information</b> <span class="tw">lisible par toutes les entreprises, modifiable par GBMP</span><textarea id="aNote" rows="3" style="width:100%;margin-top:6px" placeholder="Ex. : accès par le balcon, prévenir GBMP avant d’intervenir, matériel stocké dans la cave…">${esc(nt)}</textarea></label><div class="bar" style="margin-top:6px"><button class="btn pri" id="aNoteOk">Enregistrer la note</button>${nInfo}</div><p class="tw" style="margin:4px 0 0">Pas de donnée personnelle du locataire (nom, téléphone…).</p></section>`;
-  else if(nt)h+=`<section><div style="background:#fdecee;border-left:4px solid #E71D33;border-radius:6px;padding:10px 12px;white-space:pre-wrap"><b>ℹ Note d’information GBMP</b> ${nInfo}<br>${esc(nt)}</div></section>`}
+  if(adm)h+=`<section><label style="margin:0"><span class="ntb">!</span> <b>Note d’information</b> <span class="tw">lisible par toutes les entreprises, modifiable par GBMP</span><textarea id="aNote" rows="3" style="width:100%;margin-top:6px" placeholder="Ex. : accès par le balcon, prévenir GBMP avant d’intervenir, matériel stocké dans la cave…">${esc(nt)}</textarea></label><div class="bar" style="margin-top:6px"><button class="btn pri" id="aNoteOk">Enregistrer la note</button>${nInfo}</div><p class="tw" style="margin:4px 0 0">Pas de donnée personnelle du locataire (nom, téléphone…).</p></section>`;
+  else if(nt)h+=`<section><div style="background:#fdecee;border-left:4px solid #E71D33;border-radius:6px;padding:10px 12px;white-space:pre-wrap"><span class="ntb">!</span> <b>Note d’information GBMP</b> ${nInfo}<br>${esc(nt)}</div></section>`}
  if(am.st==='oui')h+=`<section><details class="amb"><summary><b style="display:inline">⚠ Présence d’amiante</b>${z.kind==='LOG'?' · '+Object.keys(roomAm(id)).length+' pièce(s) '+['S','V','P'].filter(k=>Object.values(roomAm(id)).some(v=>v.k.has(k))).map(amBadge).join(' '):''}</summary>${z.kind==='LOG'?`<ul style="list-style:none;padding:0;margin:8px 0 0">${amGroups(id).map(g=>`<li style="margin:6px 0">${g.ks.map(amBadge).join(' ')} <b>${esc(g.rooms.join(', '))}</b><br><span style="font-size:13px">${g.mats.map(esc).join(' · ')}</span></li>`).join('')}</ul>`:`<ul>${am.mats.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`}</details></section>`;
  else if(am.st==='verif')h+=`<section><div class="amb" style="background:#e6e6e6"><b>? Amiante à vérifier</b>Logement absent des rapports de repérage transmis.</div></section>`;
  if(z.kind==='LOG')h+=`<section class="sdbrow"><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0"><b>Salle de bain</b>${sdbSel(id,adm)}${a.sdbSrc?`<span class="tw">${esc(a.sdbSrc)}</span>`:''}</label><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0"><b>Sol souple sur sol amianté</b>${solSel(id,adm)}${SOLP[id]?`<span class="tw"><span class="solleg"></span> carnet : ${esc(SOLP[id].r.join(', '))}</span>`:amSol(id)?'<span class="tw">amiante au sol repéré</span>':''}</label></section>`;
