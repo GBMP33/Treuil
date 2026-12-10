@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.5</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.6</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -321,7 +321,7 @@ const fd=x=>x?x.d.slice(8,10)+'/'+x.d.slice(5,7)+(x.pm?' ap.-m.':''):'—';
 const fdl=x=>x?x.d.slice(8,10)+'/'+x.d.slice(5,7)+'/'+x.d.slice(2,4)+(x.pm?' (ap.-midi)':''):'—';
 const SOLAFS=5;// AFS : jours dans la salle de bain quand le sol souple amianté s'y ajoute
 // SdB refaite mais rendez-vous électricien (intervention 1) déjà pris ou proposé : on garde l'intervention 1
-const keepP1=id=>{const r=rdvOf(id,'P1');return r.st==='confirme'||r.st==='propose'};
+const keepP1=id=>{const r=rdvOf(id,'P1');return r.st==='confirme'};
 const solOnly=id=>!!attrs(id).solAm&&!attrs(id).sdb;
 // intervention 5 : sol souple sur sol amianté, 1 jour par logement sans réfection de SdB, AFS, après sa SdB de la tour
 function withP5(m){// demande du 08/12/2026 : PSO (SdB) démarre au lancement d'AFS de la même tour (lien DD + 0 j) ; appliqué une fois, modifiable ensuite
@@ -683,8 +683,10 @@ function vAct(){
 /* ---------- Rendez-vous locataires ---------- */
 const RDVST={'':'À contacter',propose:'Proposé',confirme:'Confirmé',reporter:'À reprogrammer'};
 const RDVC={'':'#8a8f98',propose:'#e08a00',confirme:'#2e9e5b',reporter:'#d6331f'};
+const RDVSEL={'':'À contacter',confirme:'Confirmé'};
 const CREN={j:'Journée',m:'Matin',a:'Après-midi'};
-const rdvOf=(id,ph)=>(((attrs(id).rdv)||{})[ph])||{};
+// statuts « Proposé » et « À reprogrammer » retirés le 10/12/2026 : les anciens comptent comme « À contacter »
+const rdvOf=(id,ph)=>{const r=(((attrs(id).rdv)||{})[ph])||{};return r.st==='propose'||r.st==='reporter'?{...r,st:''}:r};
 async function setRdv(id,ph,patch){const cur={...(attrs(id).rdv||{})};const o=cur[ph]||{};if(Object.keys(patch).every(k=>(o[k]||'')===(patch[k]||'')))return;const r={...(cur[ph]||{}),...patch,by:prof.label,at:new Date().toISOString()};const h=(r.h||[]).slice(-49);h.push({st:r.st||'',d:r.d||'',cr:r.cr||'',pr:r.pr||'',n:r.n||'',by:r.by,at:r.at});r.h=h;cur[ph]=r;await saveAttrs(id,{rdv:cur})}
 const addDays=(iso,n)=>TP.numToIso(TP.isoToNum(iso)+n);
 function rvHistTable(list,withId){const prev={};const asc=[...list].sort((a,b)=>String(a.at).localeCompare(String(b.at)));const desc=new Map();
@@ -712,15 +714,15 @@ function vRdv(){
  const tr=list.map(({id,x,r,st,lim})=>{const ecart=r.d&&r.d!==x.s.d;return `<tr><td><a href="#rdv" data-z="${id}"><b>${id}</b></a><br><span class="tw">${niv(Z[id].lvl)} · ${Z[id].info.typo}</span></td>
   <td>${fdl(x.s)}<br><span class="tw">→ ${fdl(x.e)}</span>${x.pin?'<br><span class="tw" style="color:#2e9e5b">📌 planning recalé sur le RDV</span>':''}</td><td class="${st!=='confirme'&&lim<=T?'late':''}">${fdl({d:lim})}</td>
   <td>${adm?`<input type="date" data-rvd="${id}" value="${esc(r.d||'')}" style="width:150px;padding:6px"> <select class="f" data-rvc="${id}" style="width:auto;padding:6px">${Object.entries(CREN).map(([k,l])=>`<option value="${k}" ${(r.cr||'j')===k?'selected':''}>${l}</option>`).join('')}</select>`:(r.d?fdl({d:r.d})+' · '+(CREN[r.cr||'j']):'—')}${ecart?`<br><span class="tw" style="color:#b3001b">≠ planning (${fd(x.s)})</span>`:''}</td>
-  <td><div class="btns">${Object.entries(RDVST).map(([k,l])=>`<button class="btn rvb ${st===k?'on':''}" ${adm?'':'disabled'} data-rvs="${id}|${k}" style="${st===k?`background:${RDVC[k]};border-color:${RDVC[k]};color:#fff`:''}">${l}</button>`).join('')}</div></td>
+  <td><div class="btns">${Object.entries(RDVSEL).map(([k,l])=>`<button class="btn rvb ${st===k?'on':''}" ${adm?'':'disabled'} data-rvs="${id}|${k}" style="${st===k?`background:${RDVC[k]};border-color:${RDVC[k]};color:#fff`:''}">${l}</button>`).join('')}</div></td>
   <td>${adm?`<select class="f" data-rvp="${id}" style="width:auto;padding:6px"><option value="">—</option><option value="present" ${r.pr==='present'?'selected':''}>Locataire présent</option><option value="cles" ${r.pr==='cles'?'selected':''}>Clés remises</option></select>`:({present:'Locataire présent',cles:'Clés remises'}[r.pr]||'—')}</td>
   <td>${adm?`<input type="text" data-rvn="${id}" value="${esc(r.n||'')}" placeholder="Note" style="min-width:140px;padding:6px">`:esc(r.n||'')}${r.at?`<br><span class="tw">${esc(r.by||'')} · ${fmtD(r.at)}</span>`:''}${(r.h||[]).length?`<br><button class="btn rvb" data-rvh="${id}" aria-expanded="${S.rvH===id}">Historique (${r.h.length}) ${S.rvH===id?'▾':'▸'}</button>`:''}</td></tr>${S.rvH===id?`<tr class="rvhist"><td colspan="7">${rvHistTable((r.h||[]).map(e=>({id,...e})).reverse(),false)}</td></tr>`:''}`}).join('');
  return `<div class="card"><h2>Rendez-vous locataires</h2>
  <div class="bar seg">${PH.map(p=>`<button class="chip" data-rvph="${p}" aria-pressed="${p===ph}">${esc(PHN[p])}</button>`).join('')}</div>
  <div class="bar"><div class="seg">${['','D','C','B','A'].map(t=>`<button class="chip" data-rvt="${t}" aria-pressed="${t===tw}">${t?'Tour '+t:'Toutes'}</button>`).join('')}</div>
  <select class="f" id="rvPer" style="width:auto">${[['15','Prévus dans les 15 jours'],['30','Prévus dans les 30 jours'],['60','Prévus dans les 60 jours'],['late','À prévenir en urgence'],['all','Tout le planning']].map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select>
- <select class="f" id="rvS" style="width:auto"><option value="">Tous les statuts</option><option value="non" ${fs==='non'?'selected':''}>Non confirmés</option>${Object.entries(RDVST).map(([k,l])=>`<option value="${k}" ${fs===k&&fs!==''?'selected':''}>${l}</option>`).join('')}</select></div>
- <div class="kpi" style="margin-bottom:10px">${Object.entries(RDVST).map(([k,l])=>`<div style="border-left:6px solid ${RDVC[k]}"><span class="mute">${l}</span><b>${cnt(k)}</b></div>`).join('')}<div style="border-left:6px solid #7a0010"><span class="mute">À prévenir en urgence</span><b>${urg}</b></div></div>
+ <select class="f" id="rvS" style="width:auto"><option value="">Tous les statuts</option><option value="non" ${fs==='non'?'selected':''}>Non confirmés</option>${Object.entries(RDVSEL).map(([k,l])=>`<option value="${k}" ${fs===k&&fs!==''?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div class="kpi" style="margin-bottom:10px">${Object.entries(RDVSEL).map(([k,l])=>`<div style="border-left:6px solid ${RDVC[k]}"><span class="mute">${l}</span><b>${cnt(k)}</b></div>`).join('')}<div style="border-left:6px solid #7a0010"><span class="mute">À prévenir en urgence</span><b>${urg}</b></div></div>
  <p class="note">« Contacter avant » = 15 jours avant le passage prévu (CCTP 00.4.9). En rouge : délai dépassé sans rendez-vous confirmé. Un rendez-vous confirmé sans date reprend la date du planning. <b>Un rendez-vous confirmé fixe la date du logement dans le planning</b> : l’équipe y est réservée et les autres logements s’enchaînent avant et après, sans chevauchement. Repasser le statut à « À reprogrammer » rend le logement au planning normal.${adm?'':' Consultation seule : la prise de rendez-vous est gérée par GBMP.'}</p>
  <div class="scroll"><table class="stack rvt"><thead><tr><th>Logement</th><th>Prévu au planning</th><th>Contacter avant</th><th>Rendez-vous</th><th>Statut</th><th>Présence</th><th>Note</th></tr></thead><tbody>${tr||'<tr><td colspan="7">Aucun logement sur cette sélection.</td></tr>'}</tbody></table></div></div>
 ${ph==='P1'&&adm?(()=>{const cand=Object.values(Z).filter(z=>z.kind==='LOG'&&(!tw||z.tower===tw)&&attrs(z.id).sdb&&!keepP1(z.id)).map(z=>z.id).sort();return cand.length?`<div class="card" style="margin-top:14px"><h2>RDV électricien déjà pris dans un logement en réfection SdB</h2><p class="mute">Ces logements font normalement l’électricité pendant la salle de bain, avec GBE et la placo. Si le rendez-vous électricien est déjà pris, ajoutez-le ici : le logement garde son intervention 1 à cette date et l’électricien ne repasse pas pendant la SdB.</p><div class="bar"><select class="f" id="k1Id" style="width:auto">${cand.map(i=>`<option>${i}</option>`).join('')}</select><input type="date" class="f" id="k1D" style="width:auto"><select class="f" id="k1C" style="width:auto">${Object.entries(CREN).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn pri" id="k1Go">Ajouter le rendez-vous</button></div></div>`:''})():''}
