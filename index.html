@@ -132,7 +132,7 @@ label.chk input{width:22px;height:22px;flex:none}
 <body>
 <header>
   <img class="logo" src="logo-h.png" alt="GBMP Bâtiment" width="76" height="48">
-  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.4</span></span></div>
+  <div class="brand"><b>Résidence Le Treuil</b><span>Suivi d'avancement des travaux · <span id="appv">v1.5</span></span></div>
   <div class="who" id="who"></div>
 </header>
 <nav role="tablist" id="tabs" hidden>
@@ -296,7 +296,7 @@ function vPlan(){
   const lab=z.kind==='LOG'?z.id:(z.kind==='HALL'?'Hall':'Palier');
   const ra=roomAm(id);const ic=z.kind==='LOG'&&am.st==='oui'?Object.entries(ra).map(([room,v])=>{const [rx,ry]=roomXY(id,room);const ks=['S','V','P'].filter(k=>v.k.has(k));return ks.map((k,i)=>amSvg(k,rx-ks.length*.0145+i*.029,ry*R-.042,.026)).join('')}).join(''):am.st==='oui'?amSvg('V',z.kind==='HALL'?.05:cx-.075,z.kind==='HALL'?.465*R:cy-.03,.03):am.st==='verif'?`<text x="${(cx-.025).toFixed(3)}" y="${(cy-.04).toFixed(3)}" class="pc" style="fill:#555">?</text>`:'';
   icons.push(ic);
-  return `<polygon data-id="${id}" class="${S.sel===id?'sel':''} ${dim?'dim':''}" points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col(r.p,r.nr,r.n)}"><title>${esc(z.name)} · ${pct(r.p)}</title></polygon><text x="${cx.toFixed(3)}" y="${(cy+.005).toFixed(3)}">${lab}</text><text x="${cx.toFixed(3)}" y="${(cy+.05).toFixed(3)}" class="pc">${r.nr===r.n&&r.n?'—':pct(r.p)}</text>`}).join('');
+  return `<polygon data-id="${id}" class="${S.sel===id?'sel':''} ${dim?'dim':''}" points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col(r.p,r.nr,r.n)}"><title>${esc(z.name)} · ${pct(r.p)}</title></polygon><text x="${cx.toFixed(3)}" y="${(cy+.005).toFixed(3)}">${lab}${z.kind==='LOG'&&String(attrs(id).note||'').trim()?'<tspan style="fill:#E71D33;font-weight:700"> ℹ</tspan>':''}</text><text x="${cx.toFixed(3)}" y="${(cy+.05).toFixed(3)}" class="pc">${r.nr===r.n&&r.n?'—':pct(r.p)}</text>`}).join('');
  const solL=ids.filter(id=>SOLP[id]&&attrs(id).solAm);
  const sdbL=ids.filter(id=>Z[id].kind==='LOG').map(id=>({id,e:sdbAff(id)})).filter(x=>x.e);
  const list=ids.map(id=>{const r=agg([id]);return `<div class="row"><a href="#plan" data-z="${id}">${esc(Z[id].kind==='LOG'?id+' · '+Z[id].info.typo:Z[id].name.split(' tour')[0])}</a><div class="meter"><i style="width:${r.p*100}%;background:${col(r.p,0,0)}"></i></div><b>${pct(r.p)}</b></div><div class="tw" style="margin:-4px 0 4px">${r.nr} tâche(s) non relevée(s) sur ${r.n}</div>`}).join('');
@@ -814,6 +814,10 @@ function renderSheet(){
  const id=S.open,z=Z[id],a=attrs(id),am=zoneAm(id),r=agg([id]);const adm=prof.role==='admin'&&S.canWrite;
  let h=`<header><div><b style="font-size:18px">${esc(z.name)}</b><br><span style="font-size:13px">${z.kind==='LOG'?`${z.info.typo} · ${niv(z.lvl)} · tour ${z.tower}`:'Partie commune'}</span></div><button class="x" id="xs" aria-label="Fermer">×</button></header>`;
  h+=`<section><div class="big">${pct(r.p)}</div><div class="mute">${r.nr} tâche(s) non relevée(s) sur ${r.n} · moyenne pondérée</div></section>`;
+ // note d'information du logement : écrite par GBMP, lue par toutes les entreprises (demande du 10/12/2026)
+ if(z.kind==='LOG'){const nt=String(a.note||'').trim();const nInfo=a.noteAt?`<span class="tw">mise à jour le ${fmtD(a.noteAt)}</span>`:'';
+  if(adm)h+=`<section><label style="margin:0"><b>ℹ Note d’information</b> <span class="tw">lisible par toutes les entreprises, modifiable par GBMP</span><textarea id="aNote" rows="3" style="width:100%;margin-top:6px" placeholder="Ex. : accès par le balcon, prévenir GBMP avant d’intervenir, matériel stocké dans la cave…">${esc(nt)}</textarea></label><div class="bar" style="margin-top:6px"><button class="btn pri" id="aNoteOk">Enregistrer la note</button>${nInfo}</div><p class="tw" style="margin:4px 0 0">Pas de donnée personnelle du locataire (nom, téléphone…).</p></section>`;
+  else if(nt)h+=`<section><div style="background:#fdecee;border-left:4px solid #E71D33;border-radius:6px;padding:10px 12px;white-space:pre-wrap"><b>ℹ Note d’information GBMP</b> ${nInfo}<br>${esc(nt)}</div></section>`}
  if(am.st==='oui')h+=`<section><details class="amb"><summary><b style="display:inline">⚠ Présence d’amiante</b>${z.kind==='LOG'?' · '+Object.keys(roomAm(id)).length+' pièce(s) '+['S','V','P'].filter(k=>Object.values(roomAm(id)).some(v=>v.k.has(k))).map(amBadge).join(' '):''}</summary>${z.kind==='LOG'?`<ul style="list-style:none;padding:0;margin:8px 0 0">${amGroups(id).map(g=>`<li style="margin:6px 0">${g.ks.map(amBadge).join(' ')} <b>${esc(g.rooms.join(', '))}</b><br><span style="font-size:13px">${g.mats.map(esc).join(' · ')}</span></li>`).join('')}</ul>`:`<ul>${am.mats.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`}</details></section>`;
  else if(am.st==='verif')h+=`<section><div class="amb" style="background:#e6e6e6"><b>? Amiante à vérifier</b>Logement absent des rapports de repérage transmis.</div></section>`;
  if(z.kind==='LOG')h+=`<section class="sdbrow"><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0"><b>Salle de bain</b>${sdbSel(id,adm)}${a.sdbSrc?`<span class="tw">${esc(a.sdbSrc)}</span>`:''}</label><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0"><b>Sol souple sur sol amianté</b>${solSel(id,adm)}${SOLP[id]?`<span class="tw"><span class="solleg"></span> carnet : ${esc(SOLP[id].r.join(', '))}</span>`:amSol(id)?'<span class="tw">amiante au sol repéré</span>':''}</label></section>`;
@@ -1071,6 +1075,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.z){e.preventDefault();const z=Z[b.dataset.z];if(z.lvl!=null&&z.tower){S.tower=z.tower;S.lvl=z.lvl}openZone(b.dataset.z);return}
  if(b.dataset.go){e.preventDefault();const [t,n]=b.dataset.go.split('|');S.tower=t;S.lvl=+n;S.view='plan';location.hash='plan';render();return}
  if(b.id==='xs'){closeSheet();return}
+ if(b.id==='aNoteOk'){const id=S.open,ta=$('#aNote');if(!id||!ta||prof.role!=='admin')return;const v=ta.value.trim();if(v===String(attrs(id).note||'').trim()){toast('Aucun changement.');return}b.disabled=true;await saveAttrs(id,{note:v,noteAt:new Date().toISOString()});renderSheet();toast(v?'Note enregistrée : visible par les entreprises.':'Note supprimée.');return}
  if(b.dataset.ig!==undefined){const k=b.dataset.ig;S.igOpen.has(k)?S.igOpen.delete(k):S.igOpen.add(k);renderSheet();return}
  if(b.dataset.task){const id=S.open,t=tOf(id,b.dataset.task);if(S.edit===t.id){S.edit=null}else{S.edit=t.id;const s=taskState(id,t);S.draft={st:s.st==='v'?'v':s.st,v:s.st==='v'?+s.v:(t.mode==='pct'?0:0),c:s.c||'',ph:[],amOk:false}}renderSheet();return}
  if(b.dataset.st){S.draft.st=b.dataset.st;renderSheet();return}
