@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Le Treuil · 3D Google</title>
+<meta name="theme-color" content="#E71D33">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.123.0/Build/Cesium/Widgets/widgets.css">
+<style>
+:root{--red:#E71D33;--ink:#111;--mut:#555;--line:#ddd}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 Arial,Helvetica,sans-serif;color:var(--ink);background:#fff}
+body{display:flex;flex-direction:column;height:100dvh}
+header{background:var(--red);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+header img{height:34px}
+header b{font-size:18px;display:block;line-height:1.1}header small{font-size:12px;opacity:.92}
+header a{margin-left:auto;color:#fff;border:1.5px solid #fff;border-radius:8px;padding:7px 9px;font-size:12px;font-weight:bold;text-decoration:none;white-space:nowrap}
+#v{flex:1 1 0;min-height:0;position:relative;overflow:hidden}
+.cesium-viewer-bottom{bottom:4px!important}
+#msg{position:absolute;left:10px;right:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;z-index:3;pointer-events:none}
+#bar{background:#fff;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#info{font-size:14px;color:var(--mut);margin:0 0 8px;min-height:20px}#info b{color:var(--ink)}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.row::-webkit-scrollbar{display:none}.row+.row{margin-top:8px}
+button{font:inherit}
+.row button{flex:none;min-height:44px;padding:0 13px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:bold}
+.row button.on{background:var(--red);border-color:var(--red);color:#fff}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.card{background:#fff;width:100%;max-width:560px;max-height:90dvh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.card h2{margin:0 0 8px;font-size:19px}.card p{margin:6px 0}.meta{font-size:13px;color:var(--mut)}
+.card input{width:100%;font-size:16px;padding:11px;border-radius:10px;border:1.5px solid var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button,.acts a{min-height:44px;padding:0 15px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:bold;display:inline-flex;align-items:center;text-decoration:none}
+.acts .pri{background:var(--red);border-color:var(--red);color:#fff}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:10px 0}
+.pad button{height:48px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:bold;font-size:18px}
+.steps{display:flex;gap:6px;justify-content:center}.steps button{min-height:40px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-weight:bold}
+.steps button.on{background:#333;color:#fff;border-color:#333}
+.sw{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #0004;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+<header>
+  <img src="../logo-h.png" alt="GBMP">
+  <div><b>Résidence Le Treuil</b><small>3D Google · 3/5 rue Brascassat</small></div>
+  <a href="../index.html">Suivi</a>
+</header>
+<div id="v"><div id="msg">Chargement de la 3D…</div></div>
+<div id="bar">
+  <p id="info">Touchez un logement pour voir sa fiche.</p>
+  <div class="row" id="views"></div>
+  <div class="row">
+    <button id="mLog" class="on">Logements</button>
+    <button id="mRal">Bardage RAL</button>
+    <button id="mOff">Volumes masqués</button>
+    <button id="clo" class="on">Clôtures</button>
+    <button id="cal">Caler</button>
+    <button id="keyB">Clé Google</button>
+  </div>
+</div>
+<div class="sheet" id="sh"><div class="card" id="card"></div></div>
+
+<script>window.CESIUM_BASE_URL='https://cdn.jsdelivr.net/npm/cesium@1.123.0/Build/Cesium/';</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.123.0/Build/Cesium/Cesium.js"></script>
+<script src="../data.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+
+// Géométrie relevée sur le PIC planche 102 (1/500), en mètres. x vers la droite du plan, z vers le bas du plan.
+const T=[
+ {id:'A',lv:11,x:-19.4,z:15.7,w:20.5,d:17.3},
+ {id:'B',lv:8,x:1.4,z:30.9,w:20.4,d:17.5},
+ {id:'C',lv:11,x:36.9,z:0.9,w:20.4,d:17.6},
+ {id:'D',lv:8,x:57.7,z:-14.6,w:20,d:17.4}];
+const RDC=3.2,FL=2.9,hOf=t=>RDC+(t.lv-1)*FL+1;
+const RAL={A:['RAL 1013','#E3D9C6'],B:['RAL 7035','#CBD0CC'],C:['RAL 9010','#F1ECE1'],D:['RAL champagne','#CBB994']};
+const POS=['haut-gauche','haut-droite','bas-droite','bas-gauche'],Q=[[-1,-1],[1,-1],[1,1],[-1,1]];
+const px=a=>a.map(([X,Y])=>[(X-600)/5.917,(Y-360)/5.917]);
+const FENCES=[
+ px([[864,657],[855,600],[850,520],[855,438],[880,415],[884,326],[1048,326]]),
+ px([[1052,345],[1078,520],[1100,603]]),
+ px([[246,323],[325,298],[355,298],[404,302],[418,385],[418,507],[540,507],[540,597],[666,597],[666,702],[610,704],[473,707],[472,700],[372,703],[370,683],[258,367],[246,323]])];
+const LOG={};try{(DATA.log||[]).forEach(l=>LOG[l.id]=l)}catch(_){}
+
+// Calage : origine du plan (centre du PIC), orientation du haut du plan (degrés depuis le nord), altitude du sol
+const DEF={lat:44.81431,lon:-0.55725,head:0,h:null};
+let C=Object.assign({},DEF,store.get('treuil3d_cal',{}));
+
+const KEY=store.get('treuil_gmaps_key','');
+const sh=$('#sh'),card=$('#card');
+const open=h=>{card.innerHTML=h;sh.classList.add('open')},close=()=>sh.classList.remove('open');
+sh.onclick=e=>{if(e.target===sh)close()};
+function askKey(){
+  open(`<h2>Clé Google Maps</h2><p class="meta">La 3D photoréaliste vient de l'API Map Tiles de Google. Collez ici votre clé (Google Cloud → API et services → Identifiants). Elle reste sur ce téléphone et n'est jamais enregistrée dans GitHub.</p>
+  <input id="k" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${esc(KEY)}">
+  <div class="acts"><button class="pri" id="ok">Enregistrer</button>${KEY?'<button id="cl">Annuler</button>':''}</div>`);
+  $('#ok').onclick=()=>{store.set('treuil_gmaps_key',$('#k').value.trim());location.reload()};
+  $('#cl')&&($('#cl').onclick=close)}
+$('#keyB').onclick=askKey;
+if(!KEY){$('#msg').textContent='Clé Google nécessaire pour afficher la 3D.';askKey()}
+
+Cesium.Ion.defaultAccessToken='';
+const viewer=new Cesium.Viewer('v',{globe:false,baseLayer:false,baseLayerPicker:false,geocoder:false,timeline:false,animation:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,requestRenderMode:true,maximumRenderTimeChange:Infinity});
+const scene=viewer.scene;scene.skyAtmosphere.show=true;
+viewer.scene.screenSpaceCameraController.enableCollisionDetection=false;
+
+let tiles=null;
+(async()=>{if(!KEY)return;try{
+  tiles=await Cesium.Cesium3DTileset.fromUrl('https://tile.googleapis.com/v1/3dtiles/root.json?key='+encodeURIComponent(KEY),{showCreditsOnScreen:true});
+  scene.primitives.add(tiles);$('#msg').textContent='3D Google chargée. Touchez un logement.';setTimeout(()=>$('#msg').style.display='none',3000);
+  if(C.h==null)setTimeout(groundH,2500);
+}catch(e){$('#msg').textContent='Impossible de charger la 3D Google : vérifiez la clé et que l\'API Map Tiles est activée.'}})();
+
+// Repère local
+function frame(){const o=Cesium.Cartesian3.fromDegrees(C.lon,C.lat,C.h??55);return Cesium.Transforms.eastNorthUpToFixedFrame(o)}
+let M=frame();
+const th=()=>Cesium.Math.toRadians(C.head);
+function at(x,z,y){const a=th(),e=x*Math.cos(a)-z*Math.sin(a),n=-x*Math.sin(a)-z*Math.cos(a);return Cesium.Matrix4.multiplyByPoint(M,new Cesium.Cartesian3(e,n,y),new Cesium.Cartesian3())}
+const ori=p=>Cesium.Transforms.headingPitchRollQuaternion(p,new Cesium.HeadingPitchRoll(th(),0,0));
+
+let mode='log',sel=null;const ENT=[],FEN=[];
+function stOf(code){return code==='A13'?'temoin':''}
+function colorFor(lg){
+  if(lg===sel)return Cesium.Color.fromCssColorString('#E71D33').withAlpha(.75);
+  if(mode==='ral')return Cesium.Color.fromCssColorString(RAL[lg.t.id][1]).withAlpha(.9);
+  if(stOf(lg.code)==='temoin')return Cesium.Color.fromCssColorString('#ff8fa0').withAlpha(.55);
+  return Cesium.Color.WHITE.withAlpha(.28)}
+function build(){
+  ENT.forEach(e=>viewer.entities.remove(e));ENT.length=0;FEN.forEach(e=>viewer.entities.remove(e));FEN.length=0;M=frame();
+  T.forEach(t=>{const bw=t.w/2,bd=t.d/2;
+    for(let l=0;l<t.lv;l++){const y0=l?RDC+(l-1)*FL:0,hl=l?FL:RDC;
+      Q.forEach(([sx,sz],q)=>{const code=t.id+String(l*4+q+1).padStart(2,'0');const p=at(t.x+sx*bw/2,t.z+sz*bd/2,y0+hl/2);
+        const lg={code,t,l,q};
+        const e=viewer.entities.add({position:p,orientation:ori(p),box:{dimensions:new Cesium.Cartesian3(bw-.08,bd-.08,hl-.06),material:Cesium.Color.WHITE,outline:true,outlineColor:Cesium.Color.fromCssColorString('#333').withAlpha(.5)}});
+        e.lg=lg;lg.e=e;ENT.push(e)})}
+    const lp=at(t.x,t.z,hOf(t)+6);const lb=viewer.entities.add({position:lp,label:{text:'Tour '+t.id,font:'bold 16px Arial',fillColor:Cesium.Color.WHITE,showBackground:true,backgroundColor:Cesium.Color.fromCssColorString('#E71D33'),disableDepthTestDistance:Number.POSITIVE_INFINITY}});ENT.push(lb)});
+  const h=C.h??55;
+  FENCES.forEach(f=>{const pos=f.map(([x,z])=>at(x,z,.05));
+    FEN.push(viewer.entities.add({show:$('#clo').classList.contains('on'),wall:{positions:pos,minimumHeights:pos.map(()=>h),maximumHeights:pos.map(()=>h+2),material:new Cesium.GridMaterialProperty({color:Cesium.Color.fromCssColorString('#5f666e'),cellAlpha:.08,lineCount:new Cesium.Cartesian2(40,8),lineThickness:new Cesium.Cartesian2(1.5,1.5)})}}))});
+  paint()}
+function paint(){ENT.forEach(e=>{if(!e.lg)return;e.show=mode!=='off';e.box.material=colorFor(e.lg)});scene.requestRender()}
+
+async function groundH(){if(!tiles)return;try{
+  const c=[Cesium.Cartographic.fromDegrees(C.lon,C.lat)];const r=await scene.sampleHeightMostDetailed(c,[...ENT,...FEN]);
+  if(r[0]&&isFinite(r[0].height)){C.h=Math.round(r[0].height*10)/10;build()}}catch(_){}}
+
+// Vues
+const center=t=>at(t.x,t.z,hOf(t)/2);
+function look(p,range,pitch=-28){viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(p,10),{offset:new Cesium.HeadingPitchRange(th()+Cesium.Math.toRadians(30),Cesium.Math.toRadians(pitch),range),duration:1.4})}
+const VIEWS=[['all','Vue d\'ensemble',()=>look(at(19,8,10),190,-32)],...T.map(t=>[t.id,'Tour '+t.id,()=>look(center(t),85)]),['top','Dessus',()=>look(at(19,8,0),220,-89)]];
+$('#views').innerHTML=VIEWS.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+$('#views').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEWS.find(v=>v[0]===b.dataset.k)[2]();$('#views').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+
+const setMode=m=>{mode=m;['mLog','mRal','mOff'].forEach(id=>$('#'+id).classList.toggle('on',id==={log:'mLog',ral:'mRal',off:'mOff'}[m]));paint();
+  if(m==='ral')$('#info').innerHTML=T.map(t=>`<span class="sw" style="background:${RAL[t.id][1]}"></span>${t.id} ${RAL[t.id][0]}`).join(' · ')};
+$('#mLog').onclick=()=>setMode('log');$('#mRal').onclick=()=>setMode('ral');$('#mOff').onclick=()=>setMode('off');
+$('#clo').onclick=e=>{const on=e.currentTarget.classList.toggle('on');FEN.forEach(f=>f.show=on);scene.requestRender()};
+
+// Sélection d'un logement
+const niv=l=>l===0?'RDC':'R+'+l;
+new Cesium.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev=>{const p=scene.pick(ev.position);const lg=p&&p.id&&p.id.lg;
+  if(!lg){sel=null;paint();$('#info').textContent='Touchez un logement pour voir sa fiche.';return}
+  sel=lg;paint();const d=LOG[lg.code]||{};
+  $('#info').innerHTML=`<b>Logement ${lg.code}</b> · ${niv(lg.l)}${d.typo?' · '+esc(d.typo):''}${lg.code==='A13'?' · logement témoin':''} <button id="fi" style="margin-left:6px;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:#E71D33;color:#fff;font-weight:bold">Fiche</button>`;
+  $('#fi').onclick=()=>fiche(lg)},Cesium.ScreenSpaceEventType.LEFT_CLICK);
+function fiche(lg){const d=LOG[lg.code]||{};const am={oui:'Oui',non:'Non',verif:'À vérifier'}[d.am]||'—';
+  open(`<h2>Logement ${lg.code}${lg.code==='A13'?' · logement témoin':''}</h2>
+  <p class="meta">Tour ${lg.t.id} · ${niv(lg.l)} · angle ${POS[lg.q]} sur le PIC · bardage <span class="sw" style="background:${RAL[lg.t.id][1]}"></span>${RAL[lg.t.id][0]}</p>
+  <p><b>Typologie :</b> ${esc(d.typo||'—')}${d.men?' · '+esc(d.men)+' menuiseries':''}</p>
+  <p><b>Amiante :</b> ${am}${(d.ac||[]).length?' ('+esc(d.ac.join(', '))+')':''}</p>
+  <div class="acts"><a class="pri" href="../index.html">Ouvrir le suivi</a><button id="cl">Fermer</button></div>`);
+  $('#cl').onclick=close}
+
+// Calage des volumes sur la 3D Google
+let step=1;
+function calib(){
+  open(`<h2>Caler les volumes</h2><p class="meta">Déplacez les volumes rouges jusqu'à ce qu'ils recouvrent les vraies tours. Le réglage est gardé sur ce téléphone.</p>
+  <div class="steps" id="stp">${[0.5,2,10].map(s=>`<button data-s="${s}" class="${s===step?'on':''}">${String(s).replace('.',',')} m</button>`).join('')}</div>
+  <div class="pad"><button data-a="rl">⟲</button><button data-a="n">N ↑</button><button data-a="rr">⟳</button><button data-a="w">← O</button><button data-a="up">▲</button><button data-a="e">E →</button><button data-a="hd">▼ sol</button><button data-a="s">S ↓</button><button data-a="hu">▲ sol</button></div>
+  <p class="meta" id="cv"></p>
+  <div class="acts"><button class="pri" id="ok">Terminer</button><button id="cp">Copier le réglage</button><button id="gh">Recaler le sol</button><button id="rs">Réinitialiser</button></div>`);
+  const show=()=>$('#cv').textContent=`Lat ${C.lat.toFixed(6)} · Lon ${C.lon.toFixed(6)} · orientation ${C.head.toFixed(1)}° · sol ${C.h==null?'auto':C.h.toFixed(1)+' m'}`;show();
+  $('#stp').onclick=e=>{const b=e.target.closest('button');if(!b)return;step=+b.dataset.s;$('#stp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  card.querySelector('.pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,dl=step/111132,dg=step/(111320*Math.cos(C.lat*Math.PI/180));
+    if(a==='n')C.lat+=dl;if(a==='s')C.lat-=dl;if(a==='e')C.lon+=dg;if(a==='w')C.lon-=dg;
+    if(a==='rl')C.head-=step>=10?5:step>=2?1:.25;if(a==='rr')C.head+=step>=10?5:step>=2?1:.25;
+    if(a==='hu')C.h=(C.h??55)+step/2;if(a==='hd')C.h=(C.h??55)-step/2;if(a==='up'){look(at(19,8,0),200,-89);return}
+    store.set('treuil3d_cal',C);build();show()};
+  $('#ok').onclick=close;
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(C));$('#cp').textContent='Copié'}catch(_){$('#cv').textContent='Réglage : '+JSON.stringify(C)}};
+  $('#gh').onclick=()=>{C.h=null;groundH();setTimeout(show,1500)};
+  $('#rs').onclick=()=>{C=Object.assign({},DEF);store.set('treuil3d_cal',{});build();groundH();show()};
+}
+$('#cal').onclick=calib;
+
+build();
+viewer.camera.setView({destination:at(19+120,8+160,140),orientation:{heading:Cesium.Math.toRadians(C.head-35),pitch:Cesium.Math.toRadians(-30),roll:0}});
+setTimeout(()=>VIEWS[0][2](),400);
+}
+</script>
+</body>
+</html>
