@@ -73,9 +73,10 @@ const T=[
  {id:'B',lv:8,x:1.4,z:30.9,w:20.4,d:17.5},
  {id:'C',lv:11,x:36.9,z:0.9,w:20.4,d:17.6},
  {id:'D',lv:8,x:57.7,z:-14.6,w:20,d:17.4}];
-const RDC=3.2,FL=2.9,hOf=t=>RDC+(t.lv-1)*FL+1;
+// Niveaux d'après les façades DCE : 2,73 m d'étage, toiture A/C +30,21, B/D +22,02
+const RDC=2.73,FL=2.73,hOf=t=>t.lv*FL+.18;
 const RAL={A:['RAL 1013','#E3D9C6'],B:['RAL 7035','#CBD0CC'],C:['RAL 9010','#F1ECE1'],D:['RAL champagne','#CBB994']};
-const POS=['haut-gauche','haut-droite','bas-droite','bas-gauche'],Q=[[-1,-1],[1,-1],[1,1],[-1,1]];
+const POS=['nord-ouest','nord-est','sud-est','sud-ouest'],Q=[[-1,-1],[1,-1],[1,1],[-1,1]];
 const px=a=>a.map(([X,Y])=>[(X-600)/5.917,(Y-360)/5.917]);
 const FENCES=[
  px([[864,657],[855,600],[850,520],[855,438],[880,415],[884,326],[1048,326]]),
@@ -95,7 +96,7 @@ let mode='log',sel=null;
 const colOf=lg=>lg===sel?'#E71D33':mode==='ral'?RAL[lg.t.id][1]:lg.code==='A13'?'#ff8fa0':'#ffffff';
 function logGeo(){return{type:'FeatureCollection',features:mode==='off'?[]:LGS.map(lg=>{const t=lg.t,bw=t.w/2,bd=t.d/2,y0=lg.l?RDC+(lg.l-1)*FL:0,hl=lg.l?FL:RDC;
   return{type:'Feature',properties:{code:lg.code,b:y0+.06,h:y0+hl,c:colOf(lg)},geometry:{type:'Polygon',coordinates:[rect(t.x+lg.sx*bw/2,t.z+lg.sz*bd/2,bw-.25,bd-.25)]}}}).concat(
-  T.map(t=>({type:'Feature',properties:{code:'',b:hOf(t)-1,h:hOf(t),c:'#9b9a96'},geometry:{type:'Polygon',coordinates:[rect(t.x,t.z,t.w,t.d)]}})))}}
+  T.map(t=>({type:'Feature',properties:{code:'',b:hOf(t)-.3,h:hOf(t)+1.48,c:RAL[t.id][1]},geometry:{type:'Polygon',coordinates:[rect(t.x,t.z,t.w,t.d)]}})))}}
 function fenceGeo(){const f=[];FENCES.forEach(P=>{for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;
   const nx=-dz/L*.08,nz=dx/L*.08;f.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz],[a[0]+nx,a[1]+nz]].map(p=>ll(...p))]}})}});
   return{type:'FeatureCollection',features:f}}
@@ -138,7 +139,7 @@ map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['log']}).f
   $('#fi').onclick=()=>fiche(lg)});
 function fiche(lg){const d=LOG[lg.code]||{};const am={oui:'Oui',non:'Non',verif:'À vérifier'}[d.am]||'—';
   open(`<h2>Logement ${lg.code}${lg.code==='A13'?' · logement témoin':''}</h2>
-  <p class="meta">Tour ${lg.t.id} · ${niv(lg.l)} · angle ${POS[lg.q]} sur le PIC · bardage <span class="sw" style="background:${RAL[lg.t.id][1]}"></span>${RAL[lg.t.id][0]}</p>
+  <p class="meta">Tour ${lg.t.id} · ${niv(lg.l)} · angle ${POS[lg.q]} · bardage <span class="sw" style="background:${RAL[lg.t.id][1]}"></span>${RAL[lg.t.id][0]}</p>
   <p><b>Typologie :</b> ${esc(d.typo||'—')}${d.men?' · '+esc(d.men)+' menuiseries':''}</p>
   <p><b>Amiante :</b> ${am}${(d.ac||[]).length?' ('+esc(d.ac.join(', '))+')':''}</p>
   <div class="acts"><a class="pri" href="../index.html">Ouvrir le suivi</a><button id="cl">Fermer</button></div>`);
